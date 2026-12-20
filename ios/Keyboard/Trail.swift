@@ -56,13 +56,15 @@ final class PlainTrail: UIView, Trail {
         let now = CACurrentMediaTime()
         c.setLineCap(.round)
         c.setLineJoin(.round)
+        c.setAlpha(0.85)
+        c.beginTransparencyLayer(auxiliaryInfo: nil)
+        c.setStrokeColor(colour.cgColor)
         for i in 1..<dots.count {
-            let life = max(0, 1 - (now - dots[i].time) / Self.life)
-            c.setStrokeColor(colour.withAlphaComponent(0.85 * life).cgColor)
-            c.setLineWidth(2 + 7 * life)
+            c.setLineWidth(2 + 7 * max(0, 1 - (now - dots[i].time) / Self.life))
             c.move(to: dots[i - 1].at)
             c.addLine(to: dots[i].at)
             c.strokePath()
         }
+        c.endTransparencyLayer()
     }
 }

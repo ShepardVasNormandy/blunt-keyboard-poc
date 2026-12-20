@@ -93,6 +93,10 @@ class PanelPage: UIScrollView {
         super.init(frame: .zero)
         alwaysBounceVertical = true
         contentInsetAdjustmentBehavior = .never
+        if #available(iOS 26, *) {
+            topEdgeEffect.isHidden = true
+            bottomEdgeEffect.isHidden = true
+        }
         stack.axis = .vertical
         stack.spacing = 6
         stack.isLayoutMarginsRelativeArrangement = true
