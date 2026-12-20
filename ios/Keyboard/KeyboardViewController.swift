@@ -1,50 +1,264 @@
+import BluntCore
 import UIKit
+import os
 
 final class KeyboardViewController: UIInputViewController {
-    private let globe = UIButton(configuration: .gray())
+    private let made = CACurrentMediaTime()
+    private let log = Logger(subsystem: "blunt.keyboard", category: "timing")
+
+    private var session: TypingSession!
+    private let status = StatusLine()
+    private let bar = SuggestionBar()
+    private let keys = KeysView()
+    private var panel: PanelView?
+    private lazy var height = view.heightAnchor.constraint(equalToConstant: 290)
+    private var saveTimer: Timer?, recheckTimer: Timer?
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Blunt", isDirectory: true)
+        session = TypingSession(store: FileStore(directory: folder))
+        log.notice("session ready \(self.ms(since: self.made)) ms after load")
 
-        let letter = UIButton(configuration: .gray())
-        letter.configuration?.title = "a"
-        letter.accessibilityIdentifier = "key.a"
-        letter.addAction(UIAction { [weak self] _ in
-            self?.textDocumentProxy.insertText("a")
-        }, for: .touchUpInside)
-
-        let delete = UIButton(configuration: .gray())
-        delete.configuration?.image = UIImage(systemName: "delete.left")
-        delete.accessibilityIdentifier = "key.delete"
-        delete.accessibilityLabel = "Delete"
-        delete.addAction(UIAction { [weak self] _ in
-            self?.textDocumentProxy.deleteBackward()
-        }, for: .touchUpInside)
-
-        globe.configuration?.image = UIImage(systemName: "globe")
-        globe.accessibilityIdentifier = "key.globe"
-        globe.accessibilityLabel = "Next keyboard"
-        globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
-
-        let row = UIStackView(arrangedSubviews: [globe, letter, delete])
-        row.spacing = 6
-        row.distribution = .fillEqually
-        row.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(row)
-
-        let height = view.heightAnchor.constraint(equalToConstant: 216)
-        height.priority = .defaultHigh
+        for v in [status, bar, keys] as [UIView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(v)
+        }
+        height.priority = .required - 1
         NSLayoutConstraint.activate([
             height,
-            row.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 6),
-            row.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -6),
-            row.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            row.heightAnchor.constraint(equalToConstant: 54),
+            status.topAnchor.constraint(equalTo: view.topAnchor),
+            status.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            status.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            status.heightAnchor.constraint(equalToConstant: StatusLine.height),
+            bar.topAnchor.constraint(equalTo: status.bottomAnchor),
+            bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            bar.heightAnchor.constraint(equalToConstant: SuggestionBar.height),
+            keys.topAnchor.constraint(equalTo: bar.bottomAnchor),
+            keys.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            keys.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            keys.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
+
+        keys.onEvent = { [weak self] in self?.send($0) }
+        keys.onLanguage = { [weak self] in self?.switchLanguage() }
+        keys.onGlobe = { [weak self] view, event in
+            if let event { self?.handleInputModeList(from: view, with: event) }
+        }
+        keys.onCentres = { [weak self] in self?.session.setKeyCentres($0) }
+        bar.onPick = { [weak self] in self?.send(.pick($0)) }
+        bar.onHold = { [weak self] in self?.offerBlock($0) }
+        status.undo.addAction(UIAction { [weak self] _ in self?.send(.undo) }, for: .touchUpInside)
+        status.menu.addAction(UIAction { [weak self] _ in self?.open(.options) }, for: .touchUpInside)
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitVerticalSizeClass.self]) { (self: Self, _) in self.redraw() }
+        redraw()
     }
 
-    override func viewWillLayoutSubviews() {
-        super.viewWillLayoutSubviews()
-        globe.isHidden = !needsInputModeSwitchKey
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        syncHost()
     }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // The system holds back touches near the screen edges, which makes the bottom row feel late.
+        view.window?.gestureRecognizers?.forEach { $0.delaysTouchesBegan = false }
+        log.notice("keys showing \(self.ms(since: self.made)) ms after load")
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        saveNow()
+    }
+
+    override func textDidChange(_ textInput: UITextInput?) { syncHost() }
+    override func selectionDidChange(_ textInput: UITextInput?) { syncHost() }
+
+    // MARK: talking to the session
+
+    private func send(_ event: TypingSession.Event) {
+        apply(session.handle(event))
+        redraw()
+        if session.hasUnsavedChanges { saveSoon() }
+    }
+
+    private func syncHost() {
+        guard session != nil else { return }
+        _ = session.handle(.traits(hostTraits))
+        apply(session.handle(.hostText(hostText)))
+        redraw()
+    }
+
+    private func apply(_ output: TypingSession.Output) {
+        let proxy = textDocumentProxy
+        for edit in output.edits {
+            switch edit {
+            case .delete(let n): for _ in 0..<n { proxy.deleteBackward() }
+            case .insert(let s): proxy.insertText(s)
+            case .moveCaret(let n): proxy.adjustTextPosition(byCharacterOffset: n)
+            }
+        }
+        if let wait = output.recheckAfter {
+            recheckTimer?.invalidate()
+            recheckTimer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in
+                MainActor.assumeIsolated { self?.syncHost() }
+            }
+        }
+    }
+
+    private var hostText: HostText {
+        let p = textDocumentProxy
+        return HostText(before: p.documentContextBeforeInput ?? "", selected: p.selectedText ?? "", after: p.documentContextAfterInput ?? "")
+    }
+
+    private var hostTraits: HostTraits {
+        let p = textDocumentProxy
+        let kind: HostTraits.Kind = switch p.keyboardType ?? .default {
+        case .emailAddress: .email
+        case .URL, .webSearch: .url
+        case .numberPad, .decimalPad, .phonePad, .numbersAndPunctuation, .asciiCapableNumberPad: .number
+        default: p.textContentType == .emailAddress ? .email : p.textContentType == .URL ? .url : .text
+        }
+        return HostTraits(autocap: (p.autocapitalizationType ?? .sentences) != .none, autocorrect: p.autocorrectionType != .no, kind: kind)
+    }
+
+    private func switchLanguage() {
+        send(.language(session.settings.language == .en ? .fr : .en))
+        saveNow()
+    }
+
+    private func saveSoon() {
+        saveTimer?.invalidate()
+        saveTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.saveNow() }
+        }
+    }
+
+    private func saveNow() {
+        saveTimer?.invalidate()
+        guard let session, session.hasUnsavedChanges else { return }
+        do { try session.save() } catch { log.error("saving failed: \(error.localizedDescription)") }
+    }
+
+    // MARK: drawing
+
+    private var theme: Theme {
+        let dark = textDocumentProxy.keyboardAppearance == .dark || traitCollection.userInterfaceStyle == .dark
+        return Theme(session.settings, dark: dark, compact: traitCollection.verticalSizeClass == .compact)
+    }
+
+    private func redraw() {
+        let v = session.view, s = session.settings, theme = theme
+        view.backgroundColor = theme.board
+        status.show(v.status, canUndo: v.canUndo, theme: theme)
+        bar.show(v.slots, theme: theme)
+        let (label, isAction) = returnKey
+        let plan = KeyPlan(KeyPlan.Context(
+            layout: s.layout.id, language: s.language, layer: v.layer, numberRow: s.numberRow, punctKeys: s.punctKeys,
+            kind: hostTraits.kind, needsGlobe: needsInputModeSwitchKey, returnLabel: label, returnIsAction: isAction))
+        keys.show(plan, theme: theme, shift: v.shift, options: KeysView.Options(swipe: s.swipe, trail: s.trail, popups: s.popups))
+        let keyboard = StatusLine.height + SuggestionBar.height + KeysView.height(rows: plan.rows.count, keyHeight: theme.keyHeight)
+        let total = panel == nil ? keyboard : max(keyboard, 330)
+        if height.constant != total { height.constant = total }
+        for v in [status, bar, keys] as [UIView] { v.isHidden = panel != nil }
+        panel?.style(theme)
+    }
+
+    // MARK: Options and Memory
+
+    private func open(_ tab: PanelView.Tab) {
+        guard tab != .keys else {
+            panel?.removeFromSuperview()
+            panel = nil
+            return redraw()
+        }
+        let panel = self.panel ?? {
+            let p = PanelView()
+            p.frame = view.bounds
+            p.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            p.onTab = { [weak self] in self?.open($0) }
+            view.addSubview(p)
+            self.panel = p
+            return p
+        }()
+        switch tab {
+        case .options:
+            panel.show(tab, page: OptionsPage(settings: session.settings, theme: theme) { [weak self] in self?.changeSettings($0) })
+        case .memory:
+            let page = MemoryPage(theme: theme) { [weak self] in self?.changeMemory($0) }
+            panel.show(tab, page: page)
+            page.show(session.memory, language: session.settings.language)
+        case .keys: break
+        }
+        redraw()
+    }
+
+    private func changeSettings(_ change: (inout Settings) -> Void) {
+        var s = session.settings
+        change(&s)
+        session.settings = s
+        saveNow()
+        (panel?.page as? OptionsPage)?.update(s)
+        redraw()
+    }
+
+    private func changeMemory(_ change: MemoryPage.Change) {
+        var note = ""
+        switch change {
+        case .forgetWord(let w): session.forget(word: w)
+        case .forgetPair(let p): session.forget(pair: p)
+        case .unblock(let w): session.unblock(w)
+        case .removeShortcut(let k): session.setShortcut(k, to: nil)
+        case .eraseAll:
+            do {
+                try session.eraseMemory()
+                note = "Memory erased."
+            } catch {
+                note = "Memory could not be erased: \(error.localizedDescription)"
+            }
+        }
+        saveNow()
+        (panel?.page as? MemoryPage)?.show(session.memory, language: session.settings.language, note: note)
+        redraw()
+    }
+
+    private var returnKey: (String, Bool) {
+        switch textDocumentProxy.returnKeyType ?? .default {
+        case .go: ("go", true)
+        case .google, .yahoo, .search: ("search", true)
+        case .join: ("join", true)
+        case .next: ("next", false)
+        case .route: ("route", true)
+        case .send: ("send", true)
+        case .done: ("done", true)
+        case .emergencyCall: ("SOS", true)
+        case .continue: ("continue", false)
+        default: ("return", false)
+        }
+    }
+
+    // MARK: holding a suggestion
+
+    private func offerBlock(_ slot: Int) {
+        guard let item = session.view.slots[slot], let word = item.word, !item.isGhost else { return }
+        var actions: [Sheet.Action] = [.init(title: "Never suggest \u{201c}\(word)\u{201d}", id: "sheet.block") { [weak self] in
+            self?.session.block(word)
+        }]
+        if session.memory.learned.contains(where: { $0.word == word }) {
+            actions.append(.init(title: "Forget \u{201c}\(word)\u{201d}", id: "sheet.forget", destructive: true) { [weak self] in
+                self?.session.forget(word: word)
+            })
+        }
+        let sheet = Sheet(title: "\u{201c}\(item.label)\u{201d}", actions: actions, theme: theme) { [weak self] in
+            self?.redraw()
+            self?.saveSoon()
+        }
+        sheet.frame = view.bounds
+        sheet.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(sheet)
+    }
+
+    private func ms(since t: CFTimeInterval) -> Int { Int((CACurrentMediaTime() - t) * 1000) }
 }
