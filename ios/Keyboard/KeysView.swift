@@ -29,7 +29,7 @@ final class KeysView: UIView {
     private let balloon = UILabel()
     private let variants = UIStackView()
 
-    static let side: CGFloat = 3, top: CGFloat = 6, bottom: CGFloat = 4, gap: CGFloat = 6
+    static let side: CGFloat = 6.5, top: CGFloat = 6, bottom: CGFloat = 2, gap: CGFloat = 6
     private static let holdTime = 0.38, swipeStart: CGFloat = 0.45, swipeMin: CGFloat = 0.8
 
     override init(frame: CGRect) {
@@ -58,8 +58,10 @@ final class KeysView: UIView {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    static func rowGap(_ keyHeight: CGFloat) -> CGFloat { keyHeight > 40 ? 11 : 6 }
+
     static func height(rows: Int, keyHeight h: CGFloat) -> CGFloat {
-        top + bottom + CGFloat(rows) * h + CGFloat(rows - 1) * h * 0.25
+        top + bottom + CGFloat(rows) * h + CGFloat(rows - 1) * rowGap(h)
     }
 
     func show(_ plan: KeyPlan, theme: Theme, shift: ViewState.Shift, options: Options) {
@@ -97,7 +99,7 @@ final class KeysView: UIView {
         trail?.frame = bounds
         guard let plan, let theme, bounds.size != laidOut, bounds.width > 0 else { return }
         laidOut = bounds.size
-        let h = theme.keyHeight, rowGap = h * 0.25, g = Self.gap
+        let h = theme.keyHeight, rowGap = Self.rowGap(h), g = Self.gap
         let unit = (bounds.width - 2 * Self.side - 9 * g) / 10
         pitch = unit + g
         hits = []

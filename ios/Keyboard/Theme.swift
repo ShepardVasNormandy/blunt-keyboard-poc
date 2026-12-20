@@ -8,7 +8,7 @@ struct Theme: Equatable {
 
     init(_ settings: Settings, dark: Bool, compact: Bool) {
         isDark = dark
-        keyHeight = compact ? 32 : 44
+        keyHeight = compact ? 32 : 43
         let p = settings.colourway.palette(dark: dark)
         key = UIColor(hex: p.key)
         ink = UIColor(hex: p.ink)

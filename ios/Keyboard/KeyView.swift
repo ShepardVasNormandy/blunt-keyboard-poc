@@ -47,23 +47,23 @@ final class KeyView: UIView {
         var symbol: String?
         switch spec.action {
         case .character(let ch):
-            label.font = Theme.ui(ch.isLetter ? h * 0.5 : h * 0.44, .regular)
+            label.font = Theme.ui(ch.isLetter ? min(22.5, h * 0.53) : min(20, h * 0.47))
         case .space:
             label.text = spec.label
             label.font = Theme.ui(min(15, h * 0.36), .regular)
             ink = t.muted
             accessibilityLabel = "space"
         case .return:
-            label.text = spec.label
-            label.font = Theme.ui(min(16, h * 0.38), .medium)
+            if spec.label == "return" { symbol = "return.left" } else { label.text = spec.label }
+            label.font = Theme.ui(min(16, h * 0.38))
             accessibilityLabel = spec.label
         case .layer:
             label.text = spec.label
-            label.font = Theme.ui(min(16, h * 0.38), .medium)
+            label.font = Theme.ui(min(16, h * 0.38))
             accessibilityLabel = spec.label
         case .language:
             label.text = spec.label
-            label.font = Theme.ui(min(15, h * 0.36), .semibold)
+            label.font = Theme.ui(min(15, h * 0.36), .medium)
             accessibilityLabel = spec.label
             accessibilityHint = "Switches language"
         case .shift:
