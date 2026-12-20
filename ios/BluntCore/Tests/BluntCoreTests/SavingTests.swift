@@ -11,7 +11,7 @@ final class SavingTests: XCTestCase {
         for ch in "ok zorblax zorblax " { _ = first.handle(ch == " " ? .space : .character(ch)) }
         first.block("which")
         first.setShortcut("brb", to: "be right back")
-        first.settings.colourway = "laser"
+        first.settings.colourway = .laser
         first.settings.autocorrect = .assertive
         first.settings.layouts[.en] = .qwertz
         try first.save()
@@ -70,6 +70,40 @@ final class SavingTests: XCTestCase {
         let written = try XCTUnwrap(String(data: JSONEncoder().encode(settings), encoding: .utf8))
         XCTAssertFalse(written.contains("legend"))
         XCTAssertFalse(written.contains("keyHeight"))
+    }
+
+    func testARemovedColourwayFallsBackToSystem() throws {
+        func colourway(_ saved: String) throws -> Colourway {
+            try JSONDecoder().decode(Settings.self, from: Data(#"{"colourway":"\#(saved)","learn":false}"#.utf8)).colourway
+        }
+        for removed in ["stock", "nine", "botanical", "oled"] { XCTAssertEqual(try colourway(removed), .system, removed) }
+        XCTAssertEqual(try colourway("carbon"), .carbon)
+        XCTAssertEqual(try colourway("laser"), .laser)
+        XCTAssertFalse(try JSONDecoder().decode(Settings.self, from: Data(#"{"colourway":"oled","learn":false}"#.utf8)).learn)
+        XCTAssertEqual(Colourway.allCases.map(\.name), ["System", "Carbon", "Laser"])
+    }
+
+    /// WCAG contrast of at least 4.5 between every legend and its key, in both appearances.
+    func testEveryColourwayKeepsItsLegendsReadable() {
+        func luminance(_ hex: String) -> Double {
+            let v = Int(hex.dropFirst(), radix: 16)!
+            return [v >> 16 & 255, v >> 8 & 255, v & 255].map { c -> Double in
+                let s = Double(c) / 255
+                return s <= 0.03928 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
+            }.enumerated().map { [0.2126, 0.7152, 0.0722][$0.offset] * $0.element }.reduce(0, +)
+        }
+        func contrast(_ a: String, _ b: String) -> Double {
+            let (x, y) = (luminance(a), luminance(b))
+            return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+        }
+        for colourway in Colourway.allCases {
+            for dark in [false, true] {
+                let p = colourway.palette(dark: dark)
+                XCTAssertGreaterThanOrEqual(contrast(p.ink, p.key), 4.5, "\(colourway) dark: \(dark) letters")
+                XCTAssertGreaterThanOrEqual(contrast(p.modInk, p.mod), 4.5, "\(colourway) dark: \(dark) modifiers")
+                XCTAssertNotEqual(p, colourway.palette(dark: !dark), "\(colourway) has one version")
+            }
+        }
     }
 
     func testTheOldTrailSwitchBecomesAStyle() throws {

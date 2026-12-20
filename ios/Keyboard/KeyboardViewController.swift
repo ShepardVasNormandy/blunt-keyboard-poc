@@ -151,7 +151,6 @@ final class KeyboardViewController: UIInputViewController {
 
     private func redraw() {
         let v = session.view, s = session.settings, theme = theme
-        view.backgroundColor = theme.board
         status.show(v.status, canUndo: v.canUndo, theme: theme)
         bar.show(v.slots, theme: theme)
         let (label, isAction) = returnKey

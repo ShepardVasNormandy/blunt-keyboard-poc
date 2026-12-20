@@ -54,7 +54,7 @@ class StrokeTrail: UIView, Trail {
     func style(_ theme: Theme) {
         switch ink {
         case .accent: colours = [theme.accent.sRGB]
-        case .rainbow: colours = Self.rainbow(dark: theme.board.luminance < 0.4)
+        case .rainbow: colours = Self.rainbow(dark: theme.isDark)
         }
         setNeedsDisplay()
     }
@@ -120,7 +120,7 @@ class StrokeTrail: UIView, Trail {
         drawExtras(c, now)
     }
 
-    /// Hand-picked stops around the wheel, deeper on light boards and lighter on dark ones, blended into a smooth band.
+    /// Hand-picked stops around the wheel, deeper in light mode and lighter in dark, blended into a smooth band.
     private static func rainbow(dark: Bool) -> [CGColor] {
         let stops = (dark
             ? ["#ff6b6b", "#ffa94d", "#ffd43b", "#69db7c", "#3bc9db", "#748ffc", "#b197fc", "#f783ac"]
@@ -164,7 +164,7 @@ final class SparklyTrail: StrokeTrail {
 
     override func style(_ theme: Theme) {
         super.style(theme)
-        colours = theme.board.luminance < 0.4
+        colours = theme.isDark
             ? [UIColor.white, UIColor(hex: "#ffe08a"), theme.accent.mixed(with: .white, by: 0.55)].map(\.sRGB)
             : [UIColor(hex: "#f2a900"), UIColor(hex: "#ff8a00"), UIColor(hex: "#f0508c")].map(\.sRGB)
     }

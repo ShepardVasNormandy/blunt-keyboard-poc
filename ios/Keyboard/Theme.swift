@@ -2,46 +2,29 @@ import BluntCore
 import UIKit
 
 struct Theme: Equatable {
-    var board, key, ink, mod, modInk, accent, shadow: UIColor
-    var keyHeight: CGFloat
+    var key, ink, mod, modInk, accent: UIColor
     var isDark: Bool
+    var keyHeight: CGFloat
 
     init(_ settings: Settings, dark: Bool, compact: Bool) {
         isDark = dark
         keyHeight = compact ? 32 : 44
-        if let palette = Colourway.all.first(where: { $0.id == settings.colourway })?.palette {
-            board = UIColor(hex: palette.board)
-            key = UIColor(hex: palette.key)
-            ink = UIColor(hex: palette.ink)
-            mod = UIColor(hex: palette.mod)
-            modInk = UIColor(hex: palette.modInk)
-            accent = UIColor(hex: palette.accent)
-            shadow = UIColor(white: 0, alpha: board.luminance < 0.3 ? 0.6 : 0.3)
-        } else if dark {
-            board = UIColor(hex: "#1d2025")
-            key = UIColor(hex: "#4b5059")
-            ink = .white
-            mod = UIColor(hex: "#2d3138")
-            modInk = UIColor(hex: "#e6e8eb")
-            accent = UIColor(hex: "#8c9dff")
-            shadow = UIColor(white: 0, alpha: 0.6)
-        } else {
-            board = UIColor(hex: "#cfd3da")
-            key = .white
-            ink = UIColor(hex: "#14171c")
-            mod = UIColor(hex: "#a9afba")
-            modInk = UIColor(hex: "#14171c")
-            accent = UIColor(hex: "#2f4bff")
-            shadow = UIColor(red: 20 / 255, green: 23 / 255, blue: 28 / 255, alpha: 0.32)
-        }
-        if !settings.accent.isEmpty { accent = UIColor(hex: settings.accent) }
+        let p = settings.colourway.palette(dark: dark)
+        key = UIColor(hex: p.key)
+        ink = UIColor(hex: p.ink)
+        mod = UIColor(hex: p.mod)
+        modInk = UIColor(hex: p.modInk)
+        accent = UIColor(hex: settings.accent.isEmpty ? p.accent : settings.accent)
     }
 
     var accentInk: UIColor { accent.luminance > 0.55 ? UIColor(hex: "#14171c") : .white }
     var muted: UIColor { ink.withAlphaComponent(0.62) }
     var line: UIColor { ink.withAlphaComponent(0.14) }
-    var pressedKey: UIColor { key.mixed(with: isDark || board.luminance < 0.3 ? .white : .black, by: 0.18) }
-    var userInterfaceStyle: UIUserInterfaceStyle { board.luminance < 0.4 ? .dark : .light }
+    var pressedKey: UIColor { key.mixed(with: isDark ? .white : .black, by: 0.18) }
+    var userInterfaceStyle: UIUserInterfaceStyle { isDark ? .dark : .light }
+    /// Behind pop-ups and the cards of a sheet.
+    var shadow: UIColor { UIColor(white: 0, alpha: isDark ? 0.5 : 0.22) }
+    var sheet: UIColor { isDark ? UIColor(hex: "#2c2c2e") : UIColor(hex: "#f2f2f7") }
 
     static func ui(_ size: CGFloat, _ weight: UIFont.Weight = .regular) -> UIFont { .systemFont(ofSize: size, weight: weight) }
 }

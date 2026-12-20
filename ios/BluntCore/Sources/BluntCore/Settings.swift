@@ -14,7 +14,7 @@ public struct Settings: Equatable, Sendable {
 
     public var language = Language.en
     public var layouts: [Language: Layout.ID] = [:]
-    public var colourway = "stock"
+    public var colourway = Colourway.system
     /// "#rrggbb", or empty for the colourway's own.
     public var accent = ""
     public var numberRow = false
@@ -39,7 +39,7 @@ extension Settings: Codable {
         case autocorrect, autoCap, properNouns, doubleSpace, learn
     }
 
-    /// Anything missing or no longer understood falls back to its default.
+    /// Anything missing or no longer understood falls back to its default, so a colourway that was removed reads as System.
     public init(from decoder: Decoder) throws {
         self.init()
         let c = try decoder.container(keyedBy: Keys.self)

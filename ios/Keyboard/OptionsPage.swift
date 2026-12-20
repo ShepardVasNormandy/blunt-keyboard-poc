@@ -113,8 +113,8 @@ final class OptionsPage: PanelPage {
             pick(items[c.selectedSegmentIndex].1)
         }, for: .valueChanged)
         styled { t in
-            c.backgroundColor = t.board.withAlphaComponent(0.6)
-            c.selectedSegmentTintColor = t.board.luminance < 0.3 ? t.board.mixed(with: .white, by: 0.2) : .white
+            c.backgroundColor = t.ink.withAlphaComponent(0.07)
+            c.selectedSegmentTintColor = t.isDark ? UIColor(white: 1, alpha: 0.22) : .white
             c.setTitleTextAttributes([.foregroundColor: t.muted, .font: Theme.ui(13, .medium)], for: .normal)
             c.setTitleTextAttributes([.foregroundColor: t.ink, .font: Theme.ui(13, .semibold)], for: .selected)
         }
@@ -125,12 +125,12 @@ final class OptionsPage: PanelPage {
         let row = UIStackView()
         row.spacing = 6
         row.distribution = .fillEqually
-        for cw in Colourway.all {
-            let b = Swatch(cw, dark: theme.userInterfaceStyle == .dark)
-            b.accessibilityIdentifier = "option.colourway.\(cw.id)"
-            b.addAction(UIAction { [weak self] _ in self?.set { $0.colourway = cw.id; $0.accent = "" } }, for: .touchUpInside)
+        for cw in Colourway.allCases {
+            let b = Swatch(cw, dark: theme.isDark)
+            b.accessibilityIdentifier = "option.colourway.\(cw.rawValue)"
+            b.addAction(UIAction { [weak self] _ in self?.set { $0.colourway = cw; $0.accent = "" } }, for: .touchUpInside)
             styled { [weak self] t in
-                b.isSelected = self?.settings.colourway == cw.id
+                b.isSelected = self?.settings.colourway == cw
                 b.layer.borderColor = b.isSelected ? t.accent.cgColor : t.line.cgColor
                 b.layer.borderWidth = b.isSelected ? 2 : 1
             }
@@ -238,13 +238,9 @@ final class OptionsPage: PanelPage {
     private final class Swatch: UIControl {
         init(_ cw: Colourway, dark: Bool) {
             super.init(frame: .zero)
-            let p = cw.palette
-            let board = UIColor(hex: p?.board ?? (dark ? "#1d2025" : "#cfd3da"))
-            let key = UIColor(hex: p?.key ?? (dark ? "#4b5059" : "#ffffff"))
-            let mod = UIColor(hex: p?.mod ?? (dark ? "#2d3138" : "#a9afba"))
-            let accent = UIColor(hex: p?.accent ?? (dark ? "#8c9dff" : "#2f4bff"))
-            let ink = UIColor(hex: p?.ink ?? (dark ? "#ffffff" : "#14171c"))
-            backgroundColor = board
+            let p = cw.palette(dark: dark)
+            let key = UIColor(hex: p.key), mod = UIColor(hex: p.mod), accent = UIColor(hex: p.accent)
+            backgroundColor = UIColor(hex: dark ? "#2b2b2d" : "#dfe0e6")
             layer.cornerRadius = 9
             accessibilityLabel = cw.name
             accessibilityTraits = .button
@@ -262,7 +258,7 @@ final class OptionsPage: PanelPage {
             let name = UILabel()
             name.text = cw.name
             name.font = Theme.ui(10, .medium)
-            name.textColor = ink
+            name.textColor = dark ? .white : .black
             name.textAlignment = .center
             name.adjustsFontSizeToFitWidth = true
             name.minimumScaleFactor = 0.7

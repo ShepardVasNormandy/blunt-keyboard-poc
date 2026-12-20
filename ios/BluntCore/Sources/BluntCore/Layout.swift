@@ -42,21 +42,25 @@ public struct Layout: Sendable {
     }
 }
 
-/// Colours are "#rrggbb". `stock` follows the system's light or dark appearance and has none.
-public struct Colourway: Sendable {
-    public struct Palette: Sendable {
-        public let board, key, ink, mod, modInk, accent: String
+/// Colours for the keys only: the system keyboard's own background shows around them.
+/// Each has a light and a dark version, picked by the phone's appearance. Colours are "#rrggbb".
+public enum Colourway: String, Codable, CaseIterable, Sendable {
+    case system, carbon, laser
+
+    public struct Palette: Equatable, Sendable {
+        public let key, ink, mod, modInk, accent: String
     }
 
-    public let id, name: String
-    public let palette: Palette?
+    public var name: String { rawValue.capitalized }
 
-    public static let all: [Colourway] = [
-        Colourway(id: "stock", name: "Stock", palette: nil),
-        Colourway(id: "nine", name: "9009", palette: Palette(board: "#cfc8b8", key: "#f1ecdf", ink: "#3b3a36", mod: "#a9b79f", modInk: "#2d382a", accent: "#c9546f")),
-        Colourway(id: "laser", name: "Laser", palette: Palette(board: "#1d1235", key: "#34205c", ink: "#f3e9ff", mod: "#4b2a7e", modInk: "#7ff3ff", accent: "#ff4fd8")),
-        Colourway(id: "botanical", name: "Botanical", palette: Palette(board: "#dfe6dc", key: "#fbfcf8", ink: "#27402f", mod: "#5e8a68", modInk: "#f6fbf4", accent: "#2f7a48")),
-        Colourway(id: "carbon", name: "Carbon", palette: Palette(board: "#232527", key: "#3a3d41", ink: "#f1f1ef", mod: "#2c2e31", modInk: "#ff9a3d", accent: "#ff8a1f")),
-        Colourway(id: "oled", name: "OLED", palette: Palette(board: "#000000", key: "#17181a", ink: "#f5f6f7", mod: "#0c0d0e", modInk: "#aeb4bd", accent: "#6d86ff")),
-    ]
+    public func palette(dark: Bool) -> Palette {
+        switch (self, dark) {
+        case (.system, false): Palette(key: "#ffffff", ink: "#000000", mod: "#ffffff", modInk: "#000000", accent: "#0088ff")
+        case (.system, true): Palette(key: "#464648", ink: "#ffffff", mod: "#464648", modInk: "#ffffff", accent: "#0091ff")
+        case (.carbon, false): Palette(key: "#f5f2ec", ink: "#26282b", mod: "#45484d", modInk: "#ffa04a", accent: "#f27a1a")
+        case (.carbon, true): Palette(key: "#4a4d52", ink: "#f4f1ea", mod: "#2f3134", modInk: "#ff9a3d", accent: "#f27a1a")
+        case (.laser, false): Palette(key: "#f7f2ff", ink: "#3a1d72", mod: "#5d33b0", modInk: "#8ff6ff", accent: "#e23db9")
+        case (.laser, true): Palette(key: "#3b2569", ink: "#f3e9ff", mod: "#56308f", modInk: "#7ff3ff", accent: "#ff4fd8")
+        }
+    }
 }

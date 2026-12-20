@@ -22,7 +22,7 @@ final class Sheet: UIView {
         card.spacing = 8
         card.isLayoutMarginsRelativeArrangement = true
         card.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14)
-        card.backgroundColor = theme.board.mixed(with: theme.key, by: 0.7)
+        card.backgroundColor = theme.sheet
         card.layer.cornerRadius = 14
         card.translatesAutoresizingMaskIntoConstraints = false
 
@@ -33,7 +33,7 @@ final class Sheet: UIView {
         heading.numberOfLines = 2
         card.addArrangedSubview(heading)
 
-        let danger = UIColor(hex: theme.isDark || theme.board.luminance < 0.3 ? "#ff8a80" : "#b3261e")
+        let danger = UIColor(hex: theme.isDark ? "#ff8a80" : "#b3261e")
         for action in actions + [Action(title: "Cancel", id: "sheet.cancel") {}] {
             var config = UIButton.Configuration.plain()
             config.title = action.title

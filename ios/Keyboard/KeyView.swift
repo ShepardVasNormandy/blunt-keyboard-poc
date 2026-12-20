@@ -17,10 +17,8 @@ final class KeyView: UIView {
         isAccessibilityElement = true
         accessibilityIdentifier = spec.id
         accessibilityTraits = spec.style == .letter ? .keyboardKey : [.keyboardKey, .button]
-        layer.cornerRadius = 6
-        layer.shadowOffset = CGSize(width: 0, height: 1)
-        layer.shadowRadius = 0
-        layer.shadowOpacity = 1
+        layer.cornerRadius = 8.5
+        layer.cornerCurve = .continuous
         label.textAlignment = .center
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.6
@@ -97,13 +95,11 @@ final class KeyView: UIView {
         icon.image = symbol.flatMap {
             UIImage(systemName: $0, withConfiguration: UIImage.SymbolConfiguration(pointSize: min(20, h * 0.46), weight: .regular))
         }
-        layer.shadowColor = t.shadow.cgColor
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         label.frame = bounds.insetBy(dx: 2, dy: 0).offsetBy(dx: 0, dy: spec.style == .letter ? -1 : 0)
         icon.frame = bounds
-        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
     }
 }

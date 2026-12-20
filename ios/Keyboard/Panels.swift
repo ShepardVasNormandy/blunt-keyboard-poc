@@ -65,7 +65,7 @@ final class PanelView: UIView {
     }
 
     func style(_ theme: Theme) {
-        backgroundColor = theme.board
+        backgroundColor = .clear
         overrideUserInterfaceStyle = theme.userInterfaceStyle
         tabBox.backgroundColor = theme.ink.withAlphaComponent(0.08)
         for (b, t) in zip(tabs.arrangedSubviews.compactMap { $0 as? UIButton }, Tab.allCases) {

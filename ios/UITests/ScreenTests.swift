@@ -36,7 +36,7 @@ final class ScreenTests: XCTestCase {
         app.buttons["tab.keys"].tap()
         shoot("keys-laser")
         app.buttons["status.options"].tap()
-        app.buttons["option.colourway.stock"].tap()
+        app.buttons["option.colourway.system"].tap()
         app.buttons["tab.memory"].tap()
         XCTAssertTrue(app.buttons["memory.erase"].waitForExistence(timeout: 5))
         shoot("memory")
@@ -48,7 +48,7 @@ final class ScreenTests: XCTestCase {
     func testTrails() throws {
         continueAfterFailure = false
         _ = try BluntKeyboard.open(in: "field.notes")
-        for colourway in ["stock", "laser", "oled"] {
+        for colourway in ["system", "carbon", "laser"] {
             for trail in ["Plain", "Rainbow", "Sparkly"] {
                 BluntKeyboard.choose(trail: trail, colourway: colourway)
                 try XCTContext.runActivity(named: "swipe \(colourway) \(trail.lowercased())") { _ in
@@ -57,7 +57,7 @@ final class ScreenTests: XCTestCase {
                 }
             }
         }
-        BluntKeyboard.choose(trail: "Plain", colourway: "stock")
+        BluntKeyboard.choose(trail: "Plain", colourway: "system")
     }
 
     /// Blunt, then the system keyboard, in the same fields, to compare proportions.
