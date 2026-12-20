@@ -60,6 +60,24 @@ final class ScreenTests: XCTestCase {
         BluntKeyboard.choose(trail: "Plain", colourway: "stock")
     }
 
+    /// Blunt, then the system keyboard, in the same fields, to compare proportions.
+    func testBesideTheSystemKeyboard() throws {
+        continueAfterFailure = false
+        let app = BluntKeyboard.app
+        for field in ["normal", "email", "url"] {
+            _ = try BluntKeyboard.open(in: "field.\(field)")
+            shoot("beside-\(field)-blunt")
+            let next = app.buttons["Next keyboard"]
+            for _ in 0..<5 where key("a").exists {
+                next.tap()
+                _ = app.keys["a"].waitForExistence(timeout: 3)
+            }
+            XCTAssertFalse(key("a").exists, "The system keyboard did not come up")
+            shoot("beside-\(field)-system")
+            app.terminate()
+        }
+    }
+
     private func shoot(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
