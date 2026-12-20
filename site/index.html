@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Blunt keyboard PoC</title>
+<meta name="claude:search" content="A proof-of-concept phone keyboard that runs in the browser. Type or swipe on the on-screen keys into a note; it predicts the next word, fixes typos only when it is sure, and never filters swear words. A Memory tab lists every word and word pair it has learned so each can be edited or forgotten, and an Options tab changes the layout, colours, key size and autocorrect strength. Also called a swipe keyboard, glide typing or autocorrect prototype.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app" data-view="write">
+
+  <header class="top">
+    <h1 class="brand">Blunt<span class="brand-tag">PoC</span></h1>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button role="tab" id="tab-write" data-view="write" aria-selected="true">Write</button>
+      <button role="tab" id="tab-memory" data-view="memory" aria-selected="false">Memory</button>
+      <button role="tab" id="tab-options" data-view="options" aria-selected="false">Options</button>
+    </nav>
+    <claude-share></claude-share>
+  </header>
+
+  <main>
+    <section id="view-write" class="view view-write" aria-labelledby="tab-write">
+      <textarea id="draft" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+        aria-label="Your text"
+        placeholder="Tap or swipe on the keys below.
+
+Three things to try:
+· swipe a few words without lifting between letters
+· type teh, then press delete once to take the fix back
+· type a name it can't know twice, then open Memory"></textarea>
+    </section>
+
+    <section id="view-memory" class="view view-panel" aria-labelledby="tab-memory" hidden>
+      <p class="lede">Everything this keyboard has learned from you. It stays in this browser. Change or remove any of it.</p>
+      <p class="summary" id="mem-summary"></p>
+
+      <h2>Words it learned</h2>
+      <p class="hint">Not in the dictionary. A word is learned when you keep it after a correction, pick it in quotes, or type it twice.</p>
+      <ul class="list" id="mem-words"></ul>
+      <form class="add needs-typing" id="add-word-form">
+        <input id="add-word" type="text" placeholder="Add a word, with its capitals" aria-label="Word to add" autocapitalize="off" autocomplete="off" spellcheck="false">
+        <button type="submit">Add</button>
+      </form>
+
+      <h2>Word pairs</h2>
+      <p class="hint">What you type after what. These push your own phrasing to the front of the suggestions.</p>
+      <ul class="list" id="mem-pairs"></ul>
+
+      <h2>Words you use most</h2>
+      <p class="hint">Dictionary words that get a boost because you use them.</p>
+      <ul class="list" id="mem-usage"></ul>
+
+      <h2>Never suggest</h2>
+      <p class="hint">Hold a suggestion to send it here. Blocked words are never suggested, swiped or corrected to.</p>
+      <ul class="list" id="mem-blocked"></ul>
+      <form class="add needs-typing" id="add-block-form">
+        <input id="add-block" type="text" placeholder="Block a word" aria-label="Word to block" autocapitalize="off" autocomplete="off" spellcheck="false">
+        <button type="submit">Block</button>
+      </form>
+
+      <h2>Shortcuts</h2>
+      <p class="hint">Type the short form, press space, get the long one.</p>
+      <ul class="list" id="mem-shortcuts"></ul>
+      <form class="add add-two needs-typing" id="add-shortcut-form">
+        <input id="add-shortcut-key" type="text" placeholder="omw" aria-label="Short form" autocapitalize="off" autocomplete="off" spellcheck="false">
+        <input id="add-shortcut-text" type="text" placeholder="on my way" aria-label="Expands to" autocomplete="off">
+        <button type="submit">Add</button>
+      </form>
+
+      <h2>Move or erase</h2>
+      <div class="actions">
+        <button type="button" id="mem-copy" class="needs-typing">Copy memory as JSON</button>
+        <button type="button" id="mem-wipe" class="danger">Erase all memory</button>
+      </div>
+      <form class="import needs-typing" id="mem-import-form">
+        <textarea id="mem-import" rows="3" placeholder="Paste a memory JSON here to load it" aria-label="Memory JSON to import" spellcheck="false"></textarea>
+        <button type="submit">Load pasted memory</button>
+      </form>
+      <p class="hint" id="mem-status" role="status"></p>
+    </section>
+
+    <section id="view-options" class="view view-panel" aria-labelledby="tab-options" hidden>
+      <h2>Look</h2>
+      <div class="opt">
+        <span class="opt-label" id="lbl-colourway">Colourway</span>
+        <div class="swatches" id="opt-colourway" role="radiogroup" aria-labelledby="lbl-colourway"></div>
+      </div>
+      <div class="opt">
+        <label class="opt-label" for="opt-accent">Accent</label>
+        <span class="opt-inline">
+          <input type="color" id="opt-accent" value="#2f4bff">
+          <button type="button" id="opt-accent-reset" class="quiet">Reset</button>
+        </span>
+      </div>
+      <div class="opt">
+        <label class="opt-label" for="opt-keyheight">Key height <output id="out-keyheight" for="opt-keyheight"></output></label>
+        <input type="range" id="opt-keyheight" min="36" max="56" step="1">
+      </div>
+      <div class="opt">
+        <span class="opt-label" id="lbl-legend">Legends</span>
+        <div class="seg" id="opt-legend" role="radiogroup" aria-labelledby="lbl-legend" data-options="system:System,rounded:Rounded,mono:Mono"></div>
+      </div>
+
+      <h2>Keys</h2>
+      <div class="opt">
+        <span class="opt-label" id="lbl-layout">Layout</span>
+        <div class="seg" id="opt-layout" role="radiogroup" aria-labelledby="lbl-layout" data-options="qwerty:QWERTY,azerty:AZERTY,qwertz:QWERTZ"></div>
+      </div>
+      <label class="opt"><span class="opt-label">Number row</span><input type="checkbox" class="switch" id="opt-numberRow"></label>
+      <label class="opt"><span class="opt-label">Comma and full stop keys</span><input type="checkbox" class="switch" id="opt-punctKeys"></label>
+      <label class="opt"><span class="opt-label">Key pop-ups</span><input type="checkbox" class="switch" id="opt-popups"></label>
+      <label class="opt"><span class="opt-label">Swipe typing</span><input type="checkbox" class="switch" id="opt-swipe"></label>
+      <label class="opt"><span class="opt-label">Swipe trail</span><input type="checkbox" class="switch" id="opt-trail"></label>
+
+      <h2>Corrections</h2>
+      <div class="opt opt-stack">
+        <span class="opt-label" id="lbl-autocorrect">Autocorrect</span>
+        <div class="seg" id="opt-autocorrect" role="radiogroup" aria-labelledby="lbl-autocorrect" data-options="off:Off,careful:Careful,assertive:Assertive"></div>
+        <p class="hint" id="autocorrect-hint"></p>
+      </div>
+      <label class="opt"><span class="opt-label">Capital after a full stop</span><input type="checkbox" class="switch" id="opt-autoCap"></label>
+      <label class="opt"><span class="opt-label">Capitals for names (Paris, iPhone)</span><input type="checkbox" class="switch" id="opt-properNouns"></label>
+      <label class="opt"><span class="opt-label">Double space types a full stop</span><input type="checkbox" class="switch" id="opt-doubleSpace"></label>
+      <label class="opt"><span class="opt-label">Learn from what I type</span><input type="checkbox" class="switch" id="opt-learn"></label>
+
+      <p class="hint credits">English only for now. Word data: wordfreq, SymSpell bigrams, the Cornell Movie-Dialogs Corpus and Hunspell.</p>
+    </section>
+  </main>
+
+  <div id="dock">
+    <div id="tape" role="status" aria-live="polite">
+      <span id="tape-text">Loading the dictionary…</span>
+      <button type="button" id="tape-undo" hidden>Undo</button>
+      <button type="button" id="tape-menu" hidden aria-label="Options and memory">Options</button>
+    </div>
+    <div id="bar" aria-label="Suggestions"></div>
+    <div id="kb" aria-label="Keyboard"></div>
+  </div>
+
+  <div id="sheet" hidden>
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <p id="sheet-title"></p>
+      <div class="sheet-actions" id="sheet-actions"></div>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

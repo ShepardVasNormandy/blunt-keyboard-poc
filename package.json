@@ -1,0 +1,10 @@
+{
+  "name": "keyboard-poc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "python3 -m http.server 8765 --directory site",
+    "test": "node tools/eval.mjs",
+    "test:browser": "node tools/browser-test.mjs"
+  }
+}
