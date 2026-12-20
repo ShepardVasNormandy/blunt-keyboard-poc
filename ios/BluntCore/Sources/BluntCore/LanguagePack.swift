@@ -11,10 +11,10 @@ public final class LanguagePack {
         var zipf, unused: UInt16
     }
     struct Bucket { var key, start, count: UInt32 }
-    struct Follower {
+    package struct Follower {
         var packed: UInt32
-        var id: Int { Int(packed >> 8) }
-        var probability: Double { exp(-Double(packed & 255) / 10) }
+        package var id: Int { Int(packed >> 8) }
+        package var probability: Double { exp(-Double(packed & 255) / 10) }
     }
 
     public let language: Language
@@ -86,7 +86,7 @@ public final class LanguagePack {
 
     // MARK: words, by id. The most frequent word is 0.
 
-    func word(_ id: Int) -> String {
+    package func word(_ id: Int) -> String {
         let r = records[id]
         return String(decoding: text[Int(r.text)..<Int(r.text) + Int(r.textLength)], as: UTF16.self)
     }
@@ -103,9 +103,9 @@ public final class LanguagePack {
         return SpellingView(base: base, marks: r.folded == r.text ? base : base + Int(r.foldedLength), count: Int(r.foldedLength))
     }
 
-    @inline(__always) func probability(_ id: Int) -> Double { probabilities[Int(records[id].zipf)] }
+    @inline(__always) package func probability(_ id: Int) -> Double { probabilities[Int(records[id].zipf)] }
 
-    func followers(_ id: Int) -> UnsafeBufferPointer<Follower> {
+    package func followers(_ id: Int) -> UnsafeBufferPointer<Follower> {
         let r = records[id]
         return .init(rebasing: followerPool[Int(r.followers)..<Int(r.followers) + Int(r.followerCount)])
     }

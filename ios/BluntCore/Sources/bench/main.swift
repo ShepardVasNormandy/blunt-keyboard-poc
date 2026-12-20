@@ -1,6 +1,7 @@
 // How long the keyboard takes to start, what it costs in memory and how fast it answers.
 //
 //   swift run -c release bench [en|fr] [golden.json]
+//   swift run -c release bench fr synthetic [trials]
 //
 // Startup and memory belong to the process, so run it several times rather than looping inside.
 import BluntCore
@@ -58,7 +59,9 @@ for _ in 0..<5 {
 report("letter", keys)
 report("space", spaces)
 
-if let path = CommandLine.arguments.dropFirst(2).first {
+if CommandLine.arguments.dropFirst(2).first == "synthetic" {
+    try frenchSwipes(trials: CommandLine.arguments.dropFirst(3).first.flatMap { Int($0) } ?? 2000)
+} else if let path = CommandLine.arguments.dropFirst(2).first {
     let file = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path))) as! [String: Any]
     let pack = try LanguagePack.bundled(.en)
     var times: [Double] = [], previews: [Double] = [], found = 0
