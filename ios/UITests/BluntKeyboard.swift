@@ -34,6 +34,14 @@ enum BluntKeyboard {
 
     /// Swipes through the letters' keys the way a finger does, without lifting.
     static func swipe(_ word: String, seconds: TimeInterval = 0.9) throws {
+        var error: NSError?
+        guard BluntDrag(path(word).map { NSValue(cgPoint: $0) }, seconds, &error) else {
+            throw SetupError("The swipe was not sent: \(error?.localizedDescription ?? "unknown")")
+        }
+    }
+
+    /// Screen points through the centres of the letters' keys, about 8 points apart.
+    static func path(_ word: String) -> [CGPoint] {
         let stops = word.map { key(String($0)).frame }.map { CGPoint(x: $0.midX, y: $0.midY) }
         var points = [stops[0]]
         for stop in stops.dropFirst() {
@@ -44,10 +52,7 @@ enum BluntKeyboard {
                 points.append(CGPoint(x: from.x + (stop.x - from.x) * t, y: from.y + (stop.y - from.y) * t))
             }
         }
-        var error: NSError?
-        guard BluntDrag(points.map { NSValue(cgPoint: $0) }, seconds, &error) else {
-            throw SetupError("The swipe was not sent: \(error?.localizedDescription ?? "unknown")")
-        }
+        return points
     }
 
     private static func field(_ id: String) -> XCUIElement {

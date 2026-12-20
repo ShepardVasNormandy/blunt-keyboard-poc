@@ -11,6 +11,7 @@ final class KeyboardViewController: UIInputViewController {
     private let status = StatusLine()
     private let bar = SuggestionBar()
     private let keys = KeysView()
+    private var panel: PanelView?
     private lazy var height = view.heightAnchor.constraint(equalToConstant: 290)
     private var saveTimer: Timer?, recheckTimer: Timer?
 
@@ -51,6 +52,7 @@ final class KeyboardViewController: UIInputViewController {
         bar.onPick = { [weak self] in self?.send(.pick($0)) }
         bar.onHold = { [weak self] in self?.offerBlock($0) }
         status.undo.addAction(UIAction { [weak self] _ in self?.send(.undo) }, for: .touchUpInside)
+        status.menu.addAction(UIAction { [weak self] _ in self?.open(.options) }, for: .touchUpInside)
         registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitVerticalSizeClass.self]) { (self: Self, _) in self.redraw() }
         redraw()
     }
@@ -162,8 +164,69 @@ final class KeyboardViewController: UIInputViewController {
             layout: s.layout.id, language: s.language, layer: v.layer, numberRow: s.numberRow, punctKeys: s.punctKeys,
             kind: hostTraits.kind, needsGlobe: needsInputModeSwitchKey, returnLabel: label, returnIsAction: isAction))
         keys.show(plan, theme: theme, shift: v.shift, options: KeysView.Options(swipe: s.swipe, trail: s.trail, popups: s.popups))
-        let total = StatusLine.height + SuggestionBar.height + KeysView.height(rows: plan.rows.count, keyHeight: theme.keyHeight)
+        let keyboard = StatusLine.height + SuggestionBar.height + KeysView.height(rows: plan.rows.count, keyHeight: theme.keyHeight)
+        let total = panel == nil ? keyboard : max(keyboard, 330)
         if height.constant != total { height.constant = total }
+        for v in [status, bar, keys] as [UIView] { v.isHidden = panel != nil }
+        panel?.style(theme)
+    }
+
+    // MARK: Options and Memory
+
+    private func open(_ tab: PanelView.Tab) {
+        guard tab != .keys else {
+            panel?.removeFromSuperview()
+            panel = nil
+            return redraw()
+        }
+        let panel = self.panel ?? {
+            let p = PanelView()
+            p.frame = view.bounds
+            p.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            p.onTab = { [weak self] in self?.open($0) }
+            view.addSubview(p)
+            self.panel = p
+            return p
+        }()
+        switch tab {
+        case .options:
+            panel.show(tab, page: OptionsPage(settings: session.settings, theme: theme) { [weak self] in self?.changeSettings($0) })
+        case .memory:
+            let page = MemoryPage(theme: theme) { [weak self] in self?.changeMemory($0) }
+            panel.show(tab, page: page)
+            page.show(session.memory, language: session.settings.language)
+        case .keys: break
+        }
+        redraw()
+    }
+
+    private func changeSettings(_ change: (inout Settings) -> Void) {
+        var s = session.settings
+        change(&s)
+        session.settings = s
+        saveNow()
+        (panel?.page as? OptionsPage)?.update(s)
+        redraw()
+    }
+
+    private func changeMemory(_ change: MemoryPage.Change) {
+        var note = ""
+        switch change {
+        case .forgetWord(let w): session.forget(word: w)
+        case .forgetPair(let p): session.forget(pair: p)
+        case .unblock(let w): session.unblock(w)
+        case .removeShortcut(let k): session.setShortcut(k, to: nil)
+        case .eraseAll:
+            do {
+                try session.eraseMemory()
+                note = "Memory erased."
+            } catch {
+                note = "Memory could not be erased: \(error.localizedDescription)"
+            }
+        }
+        saveNow()
+        (panel?.page as? MemoryPage)?.show(session.memory, language: session.settings.language, note: note)
+        redraw()
     }
 
     private var returnKey: (String, Bool) {

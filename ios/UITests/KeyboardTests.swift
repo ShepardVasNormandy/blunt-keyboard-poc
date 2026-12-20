@@ -7,7 +7,6 @@ final class KeyboardTests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        XCUIDevice.shared.appearance = .light
     }
 
     func testTapsCorrectATypoAndOneDeleteTakesItBack() throws {
