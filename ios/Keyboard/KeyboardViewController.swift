@@ -5,7 +5,6 @@ import os
 final class KeyboardViewController: UIInputViewController {
     private let made = CACurrentMediaTime()
     private let log = Logger(subsystem: "blunt.keyboard", category: "timing")
-    private var firstKey = true
 
     private var session: TypingSession!
     private let status = StatusLine()
@@ -82,10 +81,6 @@ final class KeyboardViewController: UIInputViewController {
     private func send(_ event: TypingSession.Event) {
         apply(session.handle(event))
         redraw()
-        if firstKey {
-            firstKey = false
-            log.notice("first key handled \(self.ms(since: self.made)) ms after load")
-        }
         if session.hasUnsavedChanges { saveSoon() }
     }
 

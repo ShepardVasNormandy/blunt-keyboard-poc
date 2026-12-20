@@ -62,11 +62,14 @@ final class KeysView: UIView {
     }
 
     func show(_ plan: KeyPlan, theme: Theme, shift: ViewState.Shift, options: Options) {
-        let rebuild = plan != self.plan
-        let restyle = rebuild || theme.keyHeight != self.theme?.keyHeight || shift != self.shift || !sameLook(theme)
         self.options = options
         if !options.trail { trail.clear() }
-        guard rebuild || restyle else { return }
+        let rebuild = plan != self.plan
+        guard rebuild || theme != self.theme || shift != self.shift else { return }
+        if rebuild || theme.keyHeight != self.theme?.keyHeight {
+            laidOut = .zero
+            setNeedsLayout()
+        }
         self.theme = theme
         self.shift = shift
         if rebuild {
@@ -75,8 +78,6 @@ final class KeysView: UIView {
             self.plan = plan
             keys = plan.rows.flatMap { $0 }.compactMap { if case .key(let spec) = $0 { KeyView(spec) } else { nil } }
             keys.forEach { insertSubview($0, belowSubview: trail) }
-            laidOut = .zero
-            setNeedsLayout()
         }
         let capitals = shift != .off && plan.context.layer == .letters
         keys.forEach { $0.style(theme, shift: shift, showsCapitals: capitals) }
@@ -86,16 +87,6 @@ final class KeysView: UIView {
         balloon.layer.shadowColor = theme.shadow.cgColor
         variants.backgroundColor = theme.key
         variants.layer.shadowColor = theme.shadow.cgColor
-        if laidOut.height != 0, theme.keyHeight != (keys.first?.bounds.height ?? 0) {
-            laidOut = .zero
-            setNeedsLayout()
-        }
-    }
-
-    private func sameLook(_ other: Theme) -> Bool {
-        guard let t = theme else { return false }
-        return t.board == other.board && t.key == other.key && t.ink == other.ink && t.accent == other.accent && t.legend == other.legend
-            && t.mod == other.mod && t.modInk == other.modInk
     }
 
     // MARK: layout

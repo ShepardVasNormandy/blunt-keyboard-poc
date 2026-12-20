@@ -1,7 +1,7 @@
 import BluntCore
 import UIKit
 
-struct Theme {
+struct Theme: Equatable {
     var board, key, ink, mod, modInk, accent, shadow: UIColor
     var keyHeight: CGFloat
     var legend: Settings.Legend
