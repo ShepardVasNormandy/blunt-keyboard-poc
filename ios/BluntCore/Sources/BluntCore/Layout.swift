@@ -58,7 +58,7 @@ public enum Colourway: String, Codable, CaseIterable, Sendable {
         case (.system, false): Palette(key: "#ffffff", ink: "#000000", mod: "#ffffff", modInk: "#000000", accent: "#0088ff")
         case (.system, true): Palette(key: "#464648", ink: "#ffffff", mod: "#464648", modInk: "#ffffff", accent: "#0091ff")
         case (.carbon, false): Palette(key: "#f5f2ec", ink: "#26282b", mod: "#45484d", modInk: "#ffa04a", accent: "#f27a1a")
-        case (.carbon, true): Palette(key: "#4a4d52", ink: "#f4f1ea", mod: "#2f3134", modInk: "#ff9a3d", accent: "#f27a1a")
+        case (.carbon, true): Palette(key: "#505358", ink: "#f4f1ea", mod: "#37393d", modInk: "#ff9a3d", accent: "#f27a1a")
         case (.laser, false): Palette(key: "#f7f2ff", ink: "#3a1d72", mod: "#5d33b0", modInk: "#8ff6ff", accent: "#e23db9")
         case (.laser, true): Palette(key: "#3b2569", ink: "#f3e9ff", mod: "#56308f", modInk: "#7ff3ff", accent: "#ff4fd8")
         }

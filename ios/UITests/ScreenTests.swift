@@ -11,17 +11,16 @@ final class ScreenTests: XCTestCase {
         _ = try BluntKeyboard.open(in: "field.notes")
         shoot("keys")
 
+        BluntKeyboard.type("teh ")
+        XCTAssertTrue(app.buttons["bar.undo"].waitForExistence(timeout: 3))
+        shoot("message-undo")
+
         try BluntKeyboard.swipe("keyboard", seconds: 1.4)
         shoot("swipe")
 
         key("numbers").tap()
         shoot("numbers")
         key("letters").tap()
-
-        key("language").tap()
-        XCTAssertTrue(key("language").wait(for: \.label, toEqual: "FR", timeout: 5))
-        shoot("french")
-        key("language").tap()
 
         app.buttons["suggestion.1"].press(forDuration: 1)
         XCTAssertTrue(app.buttons["sheet.cancel"].waitForExistence(timeout: 5))
@@ -31,17 +30,35 @@ final class ScreenTests: XCTestCase {
         app.buttons["bar.options"].tap()
         XCTAssertTrue(app.switches["option.numberRow"].waitForExistence(timeout: 5))
         shoot("options")
-        app.buttons["option.colourway.laser"].tap()
-        shoot("options-laser")
-        app.buttons["tab.keys"].tap()
-        shoot("keys-laser")
-        app.buttons["bar.options"].tap()
-        app.buttons["option.colourway.system"].tap()
+        let haptics = app.switches["option.haptics"]
+        for _ in 0..<4 where !haptics.isHittable { app.swipeUp(velocity: .slow) }
+        shoot("options-haptics")
         app.buttons["tab.memory"].tap()
         XCTAssertTrue(app.buttons["memory.erase"].waitForExistence(timeout: 5))
         shoot("memory")
         app.buttons["tab.keys"].tap()
         XCTAssertTrue(key("a").waitForExistence(timeout: 5))
+    }
+
+    /// Each colourway in English and French, and in an email and a web address field.
+    func testColourways() throws {
+        continueAfterFailure = false
+        _ = try BluntKeyboard.open(in: "field.notes")
+        for colourway in ["system", "carbon", "laser"] {
+            BluntKeyboard.choose(colourway: colourway)
+            shoot("\(colourway)-english")
+            key("language").tap()
+            XCTAssertTrue(key("language").wait(for: \.label, toEqual: "FR", timeout: 5))
+            shoot("\(colourway)-french")
+            key("language").tap()
+            XCTAssertTrue(key("language").wait(for: \.label, toEqual: "EN", timeout: 5))
+            for field in ["email", "url"] {
+                BluntKeyboard.focus("field.\(field)")
+                shoot("\(colourway)-\(field)")
+            }
+            BluntKeyboard.focus("field.notes")
+        }
+        BluntKeyboard.choose(colourway: "system")
     }
 
     /// Each trail on three colourways. XCTest delivers a drag in one burst, so each swipe waits for a screen recording to catch the fade.

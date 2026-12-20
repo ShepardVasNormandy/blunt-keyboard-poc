@@ -14,6 +14,9 @@ final class PanelView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        layer.cornerRadius = 24
+        layer.cornerCurve = .continuous
+        layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         tabs.distribution = .fillEqually
         tabs.spacing = 2
         tabs.translatesAutoresizingMaskIntoConstraints = false
@@ -65,7 +68,7 @@ final class PanelView: UIView {
     }
 
     func style(_ theme: Theme) {
-        backgroundColor = .clear
+        backgroundColor = theme.sheet.withAlphaComponent(0.86)
         overrideUserInterfaceStyle = theme.userInterfaceStyle
         tabBox.backgroundColor = theme.ink.withAlphaComponent(0.08)
         for (b, t) in zip(tabs.arrangedSubviews.compactMap { $0 as? UIButton }, Tab.allCases) {

@@ -24,7 +24,7 @@ struct Theme: Equatable {
     var userInterfaceStyle: UIUserInterfaceStyle { isDark ? .dark : .light }
     /// Behind pop-ups and the cards of a sheet.
     var shadow: UIColor { UIColor(white: 0, alpha: isDark ? 0.5 : 0.22) }
-    var sheet: UIColor { isDark ? UIColor(hex: "#2c2c2e") : UIColor(hex: "#f2f2f7") }
+    var sheet: UIColor { isDark ? UIColor(hex: "#1c1c1e") : UIColor(hex: "#f2f2f7") }
 
     static func ui(_ size: CGFloat, _ weight: UIFont.Weight = .regular) -> UIFont { .systemFont(ofSize: size, weight: weight) }
 }

@@ -69,6 +69,12 @@ enum BluntKeyboard {
         return points
     }
 
+    /// Moves to another field, keeping Blunt up.
+    static func focus(_ fieldID: String) {
+        field(fieldID).tap()
+        XCTAssertTrue(aKey.waitForExistence(timeout: 5))
+    }
+
     private static func field(_ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
