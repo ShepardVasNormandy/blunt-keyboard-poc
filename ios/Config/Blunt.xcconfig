@@ -1,0 +1,7 @@
+// To run on a real phone, create Local.xcconfig beside this file (git ignores it) with your own:
+//   BLUNT_BUNDLE_ID = com.yourname.blunt
+//   DEVELOPMENT_TEAM = ABCDE12345
+BLUNT_BUNDLE_ID = com.example.blunt
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
