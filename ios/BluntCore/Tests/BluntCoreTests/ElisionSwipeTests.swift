@@ -78,6 +78,40 @@ final class ElisionSwipeTests: XCTestCase {
         XCTAssertEqual(t.text, "C'est vrai. C'est J'AI ")
     }
 
+    func testLearnsBothTokensAndThePair() {
+        let t = typist("bon ")
+        t.swipe("cest")
+        t.swipe("vrai")
+        let pairs = Set(t.session.memory.pairs.map { "\($0.previous) \($0.word)" })
+        XCTAssertEqual(pairs, ["bon c'", "c' est", "est vrai"], "the next word follows est")
+        XCTAssertEqual(Set(t.session.memory.usage.map(\.word)), ["bon", "c'", "est", "vrai"])
+    }
+
+    func testOneDeleteTakesTheWholePairBack() {
+        let t = typist("bon ")
+        let before = t.session.memory
+        t.swipe("cest")
+        XCTAssertEqual(t.text, "Bon c'est ")
+        t.back()
+        XCTAssertEqual(t.text, "Bon ")
+        XCTAssertEqual(t.session.memory, before)
+    }
+
+    func testAlternativesMixPairsAndWords() {
+        let found = engine.decodeSwipe(path("ma"), engine.context(.unknown)).map(\.word)
+        XCTAssertTrue(found.contains("ma") && found.contains("m'a"), "\(found)")
+
+        let t = typist("il ")
+        t.swipe("ma")
+        XCTAssertEqual(t.text, "Il m'a ")
+        t.pick("ma")
+        XCTAssertEqual(t.text, "Il ma ")
+        XCTAssertEqual(Set(t.session.memory.pairs.map { "\($0.previous) \($0.word)" }), ["il ma"])
+        t.pick("m'a")
+        XCTAssertEqual(t.text, "Il m'a ")
+        XCTAssertEqual(Set(t.session.memory.pairs.map { "\($0.previous) \($0.word)" }), ["il m'", "m' a"])
+    }
+
     /// Blocking works as it does for tapped suggestions: the pair itself, or the word after the elision.
     func testBlocking() {
         for blocked in ["c'est", "est"] {

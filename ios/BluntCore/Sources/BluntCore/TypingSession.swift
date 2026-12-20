@@ -297,6 +297,24 @@ public final class TypingSession {
         if !wasKnown, engine.isKnown(word) { sayLearned(engine.memory.form(word) ?? word) }
     }
 
+    /// A swiped "c'est" is learned as "c'" and then "est", as if each was typed.
+    private func pieces(_ word: String, after previous: Previous) -> [(word: String, previous: Previous)] {
+        let (elision, rest) = engine.splitElisions(word)
+        guard let elision, !rest.isEmpty, !engine.inDictionary(word) else { return [(word, previous)] }
+        return [(elision, previous), (rest, .word(elision))]
+    }
+
+    private func learnPieces(_ word: String, after previous: Previous) {
+        for piece in pieces(word, after: previous) { learn(piece.word, after: piece.previous) }
+    }
+
+    private func unlearn(_ word: String, after previous: Previous) {
+        let pieces = pieces(word, after: previous)
+        remember { memory in
+            for piece in pieces { memory.unsee(piece.word, after: piece.previous.word) }
+        }
+    }
+
     /// The part of "j'ai" that is learned, and what it follows.
     private func lastPart(_ written: String, after previous: Previous) -> (written: String, previous: Previous) {
         let (elision, rest) = engine.splitElisions(written)
@@ -364,7 +382,7 @@ public final class TypingSession {
         guard let live = liveInsertion else { return false }
         last = nil
         autoSpace = nil
-        if live.kind != .shortcut { remember { $0.unsee(live.word, after: live.previous.word) } }
+        if live.kind != .shortcut { unlearn(live.word, after: live.previous) }
         text.replace(from: live.from, with: live.original ?? "")
         if let original = live.original, live.kind == .correction || live.kind == .casing {
             restored = Restored(start: live.from, text: original, wasCasing: live.kind == .casing)
@@ -512,7 +530,7 @@ public final class TypingSession {
         last = Insertion(kind: kind, from: from, start: from + lead.utf16.count, text: written, caret: text.caret,
                          previous: previous, word: word, alternatives: alternatives)
         if view.shift == .once { view.shift = .off }
-        learn(word, after: previous)
+        learnPieces(word, after: previous)
     }
 
     /// Nothing goes between an elision and its word.
@@ -549,7 +567,7 @@ public final class TypingSession {
         case .alternative(let word):
             guard var live = liveInsertion else { return }
             let written = matchCase(live.text, cased(word))
-            remember { $0.unsee(live.word, after: live.previous.word) }
+            unlearn(live.word, after: live.previous)
             text.replace(from: live.start, with: written)
             addSpace(after: word)
             live.alternatives = [live.word] + live.alternatives.filter { $0 != word }
@@ -557,7 +575,7 @@ public final class TypingSession {
             live.text = written
             live.caret = text.caret
             last = live
-            learn(word, after: live.previous)
+            learnPieces(word, after: live.previous)
             say("Changed to \u{201c}\(written)\u{201d}.")
         case .prediction(let word):
             insertWord(word, .pick)
