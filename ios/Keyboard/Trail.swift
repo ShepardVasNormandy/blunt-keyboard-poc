@@ -45,9 +45,15 @@ class StrokeTrail: UIView, Trail {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Drawn at 2x at most: a moving, fading stroke looks the same, and a 3x store holds more than twice the pixels.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        contentScaleFactor = min(window?.screen.scale ?? 2, 2)
+    }
+
     func style(_ theme: Theme) {
         switch ink {
-        case .accent: colours = [theme.accent.cgColor]
+        case .accent: colours = [theme.accent.sRGB]
         case .rainbow: colours = Self.rainbow(dark: theme.board.luminance < 0.4)
         }
         setNeedsDisplay()
@@ -114,13 +120,14 @@ class StrokeTrail: UIView, Trail {
         drawExtras(c, now)
     }
 
-    /// The hue wheel at one brightness, darker on light boards and lighter on dark ones, so every hue reads alike.
+    /// Hand-picked stops around the wheel, deeper on light boards and lighter on dark ones, blended into a smooth band.
     private static func rainbow(dark: Bool) -> [CGColor] {
-        let target: CGFloat = dark ? 0.66 : 0.3
-        return (0..<72).map { i in
-            let c = UIColor(hue: CGFloat(i) / 72, saturation: dark ? 0.62 : 0.9, brightness: 1, alpha: 1)
-            let l = c.luminance
-            return (l > target ? c.mixed(with: .black, by: 1 - target / l) : c.mixed(with: .white, by: (target - l) / (1 - l))).cgColor
+        let stops = (dark
+            ? ["#ff6b6b", "#ffa94d", "#ffd43b", "#69db7c", "#3bc9db", "#748ffc", "#b197fc", "#f783ac"]
+            : ["#f03e3e", "#fd7e14", "#f2a900", "#2fb344", "#0ca5c9", "#3b5bdb", "#8247e5", "#e64980"]).map { UIColor(hex: $0) }
+        let steps = 9
+        return stops.indices.flatMap { i in
+            (0..<steps).map { k in stops[i].mixed(with: stops[(i + 1) % stops.count], by: CGFloat(k) / CGFloat(steps)).sRGB }
         }
     }
 }
@@ -136,7 +143,7 @@ final class SparklyTrail: StrokeTrail {
     private var colours: [CGColor] = []
     private var last: CGPoint?
     private var owed: CGFloat = 0
-    private static let most = 40, spacing: CGFloat = 11, fall: CGFloat = 150
+    private static let most = 48, spacing: CGFloat = 9, fall: CGFloat = 150
     private static let star: CGPath = {
         let p = CGMutablePath()
         p.move(to: CGPoint(x: 0, y: -1))
@@ -158,8 +165,8 @@ final class SparklyTrail: StrokeTrail {
     override func style(_ theme: Theme) {
         super.style(theme)
         colours = theme.board.luminance < 0.4
-            ? [UIColor.white, theme.accent.mixed(with: .white, by: 0.5), UIColor(hex: "#ffd76a")].map(\.cgColor)
-            : [theme.accent, theme.accent.mixed(with: .black, by: 0.3), UIColor(hex: "#e09a00")].map(\.cgColor)
+            ? [UIColor.white, UIColor(hex: "#ffe08a"), theme.accent.mixed(with: .white, by: 0.55)].map(\.sRGB)
+            : [UIColor(hex: "#f2a900"), UIColor(hex: "#ff8a00"), UIColor(hex: "#f0508c")].map(\.sRGB)
     }
 
     override func add(_ point: CGPoint) {
@@ -171,9 +178,9 @@ final class SparklyTrail: StrokeTrail {
         while owed >= Self.spacing {
             owed -= Self.spacing
             shed(Sparkle(
-                at: CGPoint(x: point.x + .random(in: -6...6), y: point.y + .random(in: -6...6)),
+                at: CGPoint(x: point.x + .random(in: -8...8), y: point.y + .random(in: -8...8)),
                 drift: CGVector(dx: .random(in: -28...28), dy: .random(in: -46 ... -6)),
-                born: now, life: .random(in: 0.45...0.75), size: .random(in: 2.6...5.2),
+                born: now, life: .random(in: 0.55...0.9), size: .random(in: 3.5...7.5),
                 spin: .random(in: -3...3), phase: .random(in: 0...(2 * .pi)), colour: .random(in: 0..<3)))
         }
     }
@@ -221,5 +228,12 @@ final class SparklyTrail: StrokeTrail {
     private func position(_ s: Sparkle, _ now: CFTimeInterval) -> CGPoint {
         let t = CGFloat(now - s.born)
         return CGPoint(x: s.at.x + s.drift.dx * t, y: s.at.y + s.drift.dy * t + Self.fall * t * t / 2)
+    }
+}
+
+private extension UIColor {
+    /// Plain sRGB: changing the stroke colour every segment then costs no colour conversion.
+    var sRGB: CGColor {
+        cgColor.converted(to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil) ?? cgColor
     }
 }
