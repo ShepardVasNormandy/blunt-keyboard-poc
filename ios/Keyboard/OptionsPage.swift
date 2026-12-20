@@ -10,6 +10,11 @@ final class OptionsPage: PanelPage {
     private lazy var previewHeight = preview.heightAnchor.constraint(equalToConstant: theme.keyHeight)
     private let keyHeightLabel = UILabel()
     private let hint = UILabel()
+    private var demo: Trail?
+    private var demoPath: [CGPoint] = []
+    private var demoLink: CADisplayLink?
+    private var demoStart: CFTimeInterval = 0
+    private var demoSent = 0
 
     init(settings: Settings, theme: Theme, change: @escaping ((inout Settings) -> Void) -> Void) {
         self.settings = settings
@@ -21,7 +26,9 @@ final class OptionsPage: PanelPage {
     required init?(coder: NSCoder) { fatalError() }
 
     func update(_ settings: Settings) {
+        let newTrail = settings.trail != self.settings.trail
         self.settings = settings
+        if newTrail { playTrail() }
         keyHeightLabel.text = "\(Int(settings.keyHeight)) pt"
         hint.text = settings.autocorrect.hint
     }
@@ -29,6 +36,7 @@ final class OptionsPage: PanelPage {
     override func style(_ theme: Theme) {
         super.style(theme)
         drawPreview()
+        demo?.style(theme)
     }
 
     private func set(_ f: @escaping (inout Settings) -> Void) { change(f) }
@@ -78,7 +86,9 @@ final class OptionsPage: PanelPage {
             toggle("Comma and full stop keys", "punctKeys", \.punctKeys),
             toggle("Key pop-ups", "popups", \.popups),
             toggle("Swipe typing", "swipe", \.swipe),
-            toggle("Swipe trail", "trail", \.trail),
+            row("Trail", segments("option.trail", Settings.Trail.allCases.map { ($0.rawValue.capitalized, $0) }, settings.trail) { [weak self] v in
+                self?.set { $0.trail = v }
+            }),
         ])
 
         heading("Corrections")
@@ -180,6 +190,41 @@ final class OptionsPage: PanelPage {
         row.addArrangedSubview(UIView())
         row.addArrangedSubview(reset)
         return row
+    }
+
+    /// Swipes "blunt" across the preview keys in the chosen trail.
+    private func playTrail() {
+        demoLink?.invalidate()
+        demo?.removeFromSuperview()
+        demo = settings.trail.makeView()
+        guard let demo else { return }
+        demo.frame = preview.bounds
+        demo.style(theme)
+        preview.addSubview(demo)
+        let centres = preview.arrangedSubviews.dropFirst().dropLast().map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) }
+        guard let first = centres.first, let end = centres.last else { return }
+        let lift = preview.bounds.height * 0.22
+        demoPath = (0...48).map { i in
+            let t = CGFloat(i) / 48
+            return CGPoint(x: first.x + (end.x - first.x) * t, y: first.y - sin(t * .pi * 2) * lift)
+        }
+        demoStart = CACurrentMediaTime()
+        demoSent = 0
+        let link = CADisplayLink(target: self, selector: #selector(demoTick))
+        link.add(to: .main, forMode: .common)
+        demoLink = link
+    }
+
+    @objc private func demoTick() {
+        let due = min(demoPath.count, Int((CACurrentMediaTime() - demoStart) / 0.5 * Double(demoPath.count)) + 1)
+        while demoSent < due {
+            demo?.add(demoPath[demoSent])
+            demoSent += 1
+        }
+        if demoSent == demoPath.count {
+            demoLink?.invalidate()
+            demoLink = nil
+        }
     }
 
     /// A few keys in the current look, so colour, legend and height changes show while the keys are hidden.

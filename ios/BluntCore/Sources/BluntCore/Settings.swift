@@ -11,6 +11,7 @@ public struct Settings: Equatable, Sendable {
         }
     }
     public enum Legend: String, Codable, CaseIterable, Sendable { case system, rounded, mono }
+    public enum Trail: String, Codable, CaseIterable, Sendable { case off, plain, rainbow, sparkly }
 
     public var language = Language.en
     public var layouts: [Language: Layout.ID] = [:]
@@ -23,7 +24,7 @@ public struct Settings: Equatable, Sendable {
     public var punctKeys = true
     public var popups = true
     public var swipe = true
-    public var trail = true
+    public var trail = Trail.plain
     public var autocorrect = Autocorrect.careful
     public var autoCap = true
     public var properNouns = true
@@ -62,7 +63,7 @@ extension Settings: Codable {
         read(.punctKeys, &punctKeys)
         read(.popups, &popups)
         read(.swipe, &swipe)
-        read(.trail, &trail)
+        if let on = try? c.decode(Bool.self, forKey: .trail) { trail = on ? .plain : .off } else { read(.trail, &trail) }
         read(.autocorrect, &autocorrect)
         read(.autoCap, &autoCap)
         read(.properNouns, &properNouns)

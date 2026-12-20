@@ -158,7 +158,7 @@ final class KeyboardViewController: UIInputViewController {
         let plan = KeyPlan(KeyPlan.Context(
             layout: s.layout.id, language: s.language, layer: v.layer, numberRow: s.numberRow, punctKeys: s.punctKeys,
             kind: hostTraits.kind, needsGlobe: needsInputModeSwitchKey, returnLabel: label, returnIsAction: isAction))
-        keys.show(plan, theme: theme, shift: v.shift, options: KeysView.Options(swipe: s.swipe, trail: s.trail, popups: s.popups))
+        keys.show(plan, theme: theme, shift: v.shift, options: KeysView.Options(swipe: s.swipe, popups: s.popups, trail: s.trail))
         let keyboard = StatusLine.height + SuggestionBar.height + KeysView.height(rows: plan.rows.count, keyHeight: theme.keyHeight)
         let total = panel == nil ? keyboard : max(keyboard, 330)
         if height.constant != total { height.constant = total }

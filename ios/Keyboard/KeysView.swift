@@ -4,7 +4,8 @@ import UIKit
 /// Draws a KeyPlan and turns touches into taps, holds and swipes. It knows nothing about words.
 final class KeysView: UIView {
     struct Options: Equatable {
-        var swipe = true, trail = true, popups = true
+        var swipe = true, popups = true
+        var trail = Settings.Trail.plain
     }
 
     var onEvent: (TypingSession.Event) -> Void = { _ in }
@@ -23,7 +24,8 @@ final class KeysView: UIView {
     private var pitch: CGFloat = 36
     private var laidOut = CGSize.zero
 
-    private var trail: Trail = PlainTrail()
+    private var trail: Trail?
+    private var trailStyle = Settings.Trail.off
     private let balloon = UILabel()
     private let variants = UIStackView()
 
@@ -34,7 +36,6 @@ final class KeysView: UIView {
         super.init(frame: frame)
         isMultipleTouchEnabled = true
         clipsToBounds = false
-        addSubview(trail)
         balloon.textAlignment = .center
         balloon.layer.cornerRadius = 9
         balloon.layer.masksToBounds = false
@@ -63,7 +64,7 @@ final class KeysView: UIView {
 
     func show(_ plan: KeyPlan, theme: Theme, shift: ViewState.Shift, options: Options) {
         self.options = options
-        if !options.trail { trail.clear() }
+        if options.trail != trailStyle { swapTrail(options.trail) }
         let rebuild = plan != self.plan
         guard rebuild || theme != self.theme || shift != self.shift else { return }
         if rebuild || theme.keyHeight != self.theme?.keyHeight {
@@ -77,11 +78,11 @@ final class KeysView: UIView {
             keys.forEach { $0.removeFromSuperview() }
             self.plan = plan
             keys = plan.rows.flatMap { $0 }.compactMap { if case .key(let spec) = $0 { KeyView(spec) } else { nil } }
-            keys.forEach { insertSubview($0, belowSubview: trail) }
+            keys.forEach { insertSubview($0, at: 0) }
         }
         let capitals = shift != .off && plan.context.layer == .letters
         keys.forEach { $0.style(theme, shift: shift, showsCapitals: capitals) }
-        trail.colour = theme.accent
+        trail?.style(theme)
         balloon.backgroundColor = theme.key
         balloon.textColor = theme.ink
         balloon.layer.shadowColor = theme.shadow.cgColor
@@ -93,7 +94,7 @@ final class KeysView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        trail.frame = bounds
+        trail?.frame = bounds
         guard let plan, let theme, bounds.size != laidOut, bounds.width > 0 else { return }
         laidOut = bounds.size
         let h = theme.keyHeight, rowGap = h * 0.25, g = Self.gap
@@ -252,7 +253,7 @@ final class KeysView: UIView {
                     let q = c.location(in: self)
                     guard let last = press.points.last, hypot(q.x - last.x, q.y - last.y) >= 1.5 else { continue }
                     press.points.append(q)
-                    if options.trail { trail.add(q) }
+                    trail?.add(q)
                 }
                 let now = CACurrentMediaTime()
                 if now - press.lastProgress > 0.11, press.points.count > 6 {
@@ -340,8 +341,18 @@ final class KeysView: UIView {
         press.timer?.invalidate()
         keys[press.key].isDown = false
         balloon.isHidden = true
-        trail.clear()
-        if options.trail { press.points.forEach(trail.add) }
+        trail?.clear()
+        if let trail { press.points.forEach(trail.add) }
+    }
+
+    private func swapTrail(_ style: Settings.Trail) {
+        trail?.removeFromSuperview()
+        trailStyle = style
+        trail = style.makeView()
+        guard let trail else { return }
+        trail.frame = bounds
+        if let theme { trail.style(theme) }
+        insertSubview(trail, belowSubview: balloon)
     }
 
     private func normalised(_ points: [CGPoint]) -> [Point] {

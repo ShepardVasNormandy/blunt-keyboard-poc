@@ -61,6 +61,21 @@ final class SavingTests: XCTestCase {
         XCTAssertEqual(t.text, "The ")
     }
 
+    func testTheOldTrailSwitchBecomesAStyle() throws {
+        func trail(_ saved: String) throws -> Settings.Trail {
+            try JSONDecoder().decode(Settings.self, from: Data(#"{"trail":\#(saved)}"#.utf8)).trail
+        }
+        XCTAssertEqual(try trail("true"), .plain)
+        XCTAssertEqual(try trail("false"), .off)
+        XCTAssertEqual(try trail(#""sparkly""#), .sparkly)
+        XCTAssertEqual(try trail(#""confetti""#), .plain)
+        XCTAssertEqual(try JSONDecoder().decode(Settings.self, from: Data("{}".utf8)).trail, .plain)
+
+        var settings = Settings()
+        settings.trail = .rainbow
+        XCTAssertEqual(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings)), settings)
+    }
+
     func testTypesWithoutADictionary() {
         struct Missing: Error {}
         let session = TypingSession(store: MemoryStore(), loadPack: { _ in throw Missing() })
