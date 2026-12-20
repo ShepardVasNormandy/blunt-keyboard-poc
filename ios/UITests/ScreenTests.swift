@@ -44,7 +44,7 @@ final class ScreenTests: XCTestCase {
         XCTAssertTrue(key("a").waitForExistence(timeout: 5))
     }
 
-    /// Slow swipes in each trail and two colourways, for a screen recording to catch mid-stroke.
+    /// Each trail on three colourways. XCTest delivers a drag in one burst, so each swipe waits for a screen recording to catch the fade.
     func testTrails() throws {
         continueAfterFailure = false
         _ = try BluntKeyboard.open(in: "field.notes")
@@ -53,6 +53,7 @@ final class ScreenTests: XCTestCase {
                 BluntKeyboard.choose(trail: trail, colourway: colourway)
                 try XCTContext.runActivity(named: "swipe \(colourway) \(trail.lowercased())") { _ in
                     try BluntKeyboard.swipe("keyboard", seconds: 1.4)
+                    RunLoop.current.run(until: Date(timeIntervalSinceNow: 1.5))
                 }
             }
         }
