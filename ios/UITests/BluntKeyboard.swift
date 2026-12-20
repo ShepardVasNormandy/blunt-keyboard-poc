@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 enum BluntKeyboard {
     static let app = XCUIApplication()
-    private static let aKey = app.buttons["key.a"]
+    private static var aKey: XCUIElement { key("a") }
 
     static func open(in fieldID: String) throws -> XCUIElement {
         app.launch()
@@ -15,7 +15,39 @@ enum BluntKeyboard {
                 throw SetupError("Blunt is switched on but did not appear\n\(app.debugDescription)")
             }
         }
-        return field(fieldID)
+        let field = field(fieldID)
+        if key("language").label != "EN" {
+            key("language").tap()
+            guard key("language").wait(for: \.label, toEqual: "EN", timeout: 5) else { throw SetupError("Blunt did not switch to English") }
+        }
+        return field
+    }
+
+    static func key(_ name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "key.\(name)").firstMatch
+    }
+
+    /// Taps each character's key; " " is the space bar.
+    static func type(_ text: String) {
+        for ch in text { key(ch == " " ? "space" : String(ch)).tap() }
+    }
+
+    /// Swipes through the letters' keys the way a finger does, without lifting.
+    static func swipe(_ word: String, seconds: TimeInterval = 0.9) throws {
+        let stops = word.map { key(String($0)).frame }.map { CGPoint(x: $0.midX, y: $0.midY) }
+        var points = [stops[0]]
+        for stop in stops.dropFirst() {
+            let from = points.last!
+            let steps = max(1, Int(hypot(stop.x - from.x, stop.y - from.y) / 8))
+            for i in 1...steps {
+                let t = CGFloat(i) / CGFloat(steps)
+                points.append(CGPoint(x: from.x + (stop.x - from.x) * t, y: from.y + (stop.y - from.y) * t))
+            }
+        }
+        var error: NSError?
+        guard BluntDrag(points.map { NSValue(cgPoint: $0) }, seconds, &error) else {
+            throw SetupError("The swipe was not sent: \(error?.localizedDescription ?? "unknown")")
+        }
     }
 
     private static func field(_ id: String) -> XCUIElement {
