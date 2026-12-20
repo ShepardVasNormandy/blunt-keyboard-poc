@@ -60,6 +60,34 @@ private let apostrophe = UInt16(39), hyphen = UInt16(45)
 }
 @inline(__always) private func isJoiner(_ u: UInt16) -> Bool { u == apostrophe || u == hyphen }
 
+/// `swipePoints` points spread evenly along a polyline of x, y pairs, made one at a time, in order.
+private struct Spread {
+    let flat: UnsafePointer<Double>
+    let count: Int
+    let step: Double
+    var seg = 1, walked = 0.0, segment: Double
+
+    init(_ flat: UnsafePointer<Double>, _ count: Int, length: Double) {
+        self.flat = flat
+        self.count = length == 0 ? 1 : count
+        step = length / Double(swipePoints - 1)
+        segment = count > 1 ? ((flat[2] - flat[0]) * (flat[2] - flat[0]) + (flat[3] - flat[1]) * (flat[3] - flat[1])).squareRoot() : 0
+    }
+
+    mutating func point(_ k: Int) -> (x: Float, y: Float) {
+        if count == 1 { return (Float(flat[0]), Float(flat[1])) }
+        let target = Double(k) * step
+        while seg < count - 1, walked + segment < target {
+            walked += segment
+            seg += 1
+            let dx = flat[2 * seg] - flat[2 * seg - 2], dy = flat[2 * seg + 1] - flat[2 * seg - 1]
+            segment = (dx * dx + dy * dy).squareRoot()
+        }
+        let f = segment > 0 ? min(1, (target - walked) / segment) : 0
+        return (Float(flat[2 * seg - 2] + f * (flat[2 * seg] - flat[2 * seg - 2])), Float(flat[2 * seg - 1] + f * (flat[2 * seg + 1] - flat[2 * seg - 1])))
+    }
+}
+
 /// Keeps the best few. Among equals, the first one pushed stays ahead.
 private struct Best<Item> {
     let limit: Int
@@ -95,7 +123,6 @@ package final class Engine {
     private let adjacent = UnsafeMutablePointer<Bool>.allocate(capacity: 128 * 128)
     private let grid = UnsafeMutablePointer<Float>.allocate(capacity: 48 * 52)
     private let corners = UnsafeMutablePointer<Double>.allocate(capacity: 2 * 256)
-    private let template = UnsafeMutablePointer<Float>.allocate(capacity: 2 * swipePoints)
 
     package convenience init(pack: LanguagePack) { self.init(pack: pack, memory: Memory()) }
 
@@ -109,7 +136,6 @@ package final class Engine {
         adjacent.initialize(repeating: false, count: 128 * 128)
         grid.initialize(repeating: 0, count: 48 * 52)
         corners.initialize(repeating: 0, count: 2 * 256)
-        template.initialize(repeating: 0, count: 2 * swipePoints)
         indexMemory()
     }
 
@@ -117,7 +143,6 @@ package final class Engine {
         adjacent.deallocate()
         grid.deallocate()
         corners.deallocate()
-        template.deallocate()
     }
 
     private var foldsAccents: Bool { rules.accentSlip != nil }
@@ -498,26 +523,8 @@ package final class Engine {
 
     /// Spreads `swipePoints` points evenly along a polyline of x, y pairs.
     private func resample(_ flat: UnsafePointer<Double>, _ count: Int, length: Double, into out: UnsafeMutablePointer<Float>) {
-        if count == 1 || length == 0 {
-            for k in 0..<swipePoints { out[2 * k] = Float(flat[0]); out[2 * k + 1] = Float(flat[1]) }
-            return
-        }
-        let step = length / Double(swipePoints - 1)
-        var seg = 1, walked = 0.0
-        var segment = distance(flat[2] - flat[0], flat[3] - flat[1])
-        var k = 0
-        while k < swipePoints {
-            let target = Double(k) * step
-            while seg < count - 1, walked + segment < target {
-                walked += segment
-                seg += 1
-                segment = distance(flat[2 * seg] - flat[2 * seg - 2], flat[2 * seg + 1] - flat[2 * seg - 1])
-            }
-            let f = segment > 0 ? min(1, (target - walked) / segment) : 0
-            out[2 * k] = Float(flat[2 * seg - 2] + f * (flat[2 * seg] - flat[2 * seg - 2]))
-            out[2 * k + 1] = Float(flat[2 * seg - 1] + f * (flat[2 * seg + 1] - flat[2 * seg - 1]))
-            k += 1
-        }
+        var spread = Spread(flat, count, length: length)
+        for k in 0..<swipePoints { (out[2 * k], out[2 * k + 1]) = spread.point(k) }
     }
 
     private func length(_ flat: UnsafePointer<Double>, _ count: Int) -> Double {
@@ -562,26 +569,26 @@ package final class Engine {
         var best = Best<Int>(limit)
         gesture.withUnsafeBufferPointer { buffer in
             let g = buffer.baseAddress!
-            let t = template
             func consider(_ id: Int, _ w: SpellingView) {
                 guard let count = trace(w) else { return }
                 let ideal = length(corners, count)
                 // People cut corners, so a gesture is usually a little shorter than the ideal path.
                 if total < 0.5 * ideal - 1.0 || total > 1.4 * ideal + 1.6 || isBlocked(id) { return }
-                resample(corners, count, length: ideal, into: t)
                 let model = logProbability(id, c)
-                func gap(_ i: Int) -> Double {
-                    let d = Double(g[i]) - Double(t[i])
-                    return d * d
+                // The path's points are made as they are compared, so a poor match stops early.
+                var spread = Spread(corners, count, length: ideal), end = spread
+                func gap(_ i: Int, _ p: (x: Float, y: Float)) -> Double {
+                    let dx = Double(g[i]) - Double(p.x), dy = Double(g[i + 1]) - Double(p.y)
+                    return dx * dx + dy * dy
                 }
-                let offEnds = swipeEnds * ((gap(0) + gap(1)) + (gap(last) + gap(last + 1)))
+                let offEnds = swipeEnds * (gap(0, spread.point(0)) + gap(last, end.point(swipePoints - 1)))
                 let budget = (model - offEnds - best.floor) * Double(swipePoints) / swipeShape // stop summing once it cannot make the list
                 if budget <= 0 { return }
-                var sum = 0.0, i = 0
-                while i < 2 * swipePoints {
-                    sum += gap(i) + gap(i + 1)
+                var sum = 0.0, k = 0
+                while k < swipePoints {
+                    sum += gap(2 * k, spread.point(k))
                     if sum > budget { return }
-                    i += 2
+                    k += 1
                 }
                 best.push(model - swipeShape * sum / Double(swipePoints) - offEnds, id)
             }
