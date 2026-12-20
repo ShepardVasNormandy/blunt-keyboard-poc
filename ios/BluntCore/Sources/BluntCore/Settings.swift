@@ -10,7 +10,6 @@ public struct Settings: Equatable, Sendable {
             }
         }
     }
-    public enum Legend: String, Codable, CaseIterable, Sendable { case system, rounded, mono }
     public enum Trail: String, Codable, CaseIterable, Sendable { case off, plain, rainbow, sparkly }
 
     public var language = Language.en
@@ -18,8 +17,6 @@ public struct Settings: Equatable, Sendable {
     public var colourway = "stock"
     /// "#rrggbb", or empty for the colourway's own.
     public var accent = ""
-    public var keyHeight = 44.0
-    public var legend = Legend.system
     public var numberRow = false
     public var punctKeys = true
     public var popups = true
@@ -38,7 +35,7 @@ public struct Settings: Equatable, Sendable {
 
 extension Settings: Codable {
     private enum Keys: String, CodingKey {
-        case language, layouts, colourway, accent, keyHeight, legend, numberRow, punctKeys, popups, swipe, trail
+        case language, layouts, colourway, accent, numberRow, punctKeys, popups, swipe, trail
         case autocorrect, autoCap, properNouns, doubleSpace, learn
     }
 
@@ -57,8 +54,6 @@ extension Settings: Codable {
         read(.language, &language)
         read(.colourway, &colourway)
         read(.accent, &accent)
-        read(.keyHeight, &keyHeight)
-        read(.legend, &legend)
         read(.numberRow, &numberRow)
         read(.punctKeys, &punctKeys)
         read(.popups, &popups)
@@ -77,8 +72,6 @@ extension Settings: Codable {
         try c.encode(Dictionary(uniqueKeysWithValues: layouts.map { ($0.key.rawValue, $0.value.rawValue) }), forKey: .layouts)
         try c.encode(colourway, forKey: .colourway)
         try c.encode(accent, forKey: .accent)
-        try c.encode(keyHeight, forKey: .keyHeight)
-        try c.encode(legend, forKey: .legend)
         try c.encode(numberRow, forKey: .numberRow)
         try c.encode(punctKeys, forKey: .punctKeys)
         try c.encode(popups, forKey: .popups)

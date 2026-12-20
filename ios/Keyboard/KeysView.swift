@@ -370,7 +370,7 @@ final class KeysView: UIView {
         let f = keys[index].frame
         let w = max(f.width, 30) * 1.4
         balloon.text = String(shown(ch))
-        balloon.font = theme.font(theme.keyHeight * 0.72)
+        balloon.font = Theme.ui(theme.keyHeight * 0.72)
         balloon.frame = CGRect(x: min(max(f.midX - w / 2, 2), bounds.width - w - 2), y: f.minY - f.height * 1.25, width: w, height: f.height * 1.2)
         balloon.layer.shadowPath = UIBezierPath(roundedRect: balloon.bounds, cornerRadius: 9).cgPath
         balloon.isHidden = false
@@ -391,7 +391,7 @@ final class KeysView: UIView {
             let l = UILabel()
             l.text = String(c)
             l.textAlignment = .center
-            l.font = theme.font(theme.keyHeight * 0.5)
+            l.font = Theme.ui(theme.keyHeight * 0.5)
             l.layer.cornerRadius = 6
             l.layer.masksToBounds = true
             l.isAccessibilityElement = true

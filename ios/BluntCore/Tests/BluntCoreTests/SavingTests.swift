@@ -55,10 +55,21 @@ final class SavingTests: XCTestCase {
         store.files["memory.en"] = Data("not json".utf8)
         let t = Typist(store: store)
         XCTAssertEqual(t.session.settings.autocorrect, .careful)
-        XCTAssertEqual(t.session.settings.keyHeight, 50)
         XCTAssertEqual(t.session.settings.layouts, [.fr: .qwerty])
         t.type("teh ")
         XCTAssertEqual(t.text, "The ")
+    }
+
+    func testRemovedOptionsAreIgnored() throws {
+        let saved = #"{"legend":"mono","keyHeight":52,"numberRow":true,"autocorrect":"assertive"}"#
+        let settings = try JSONDecoder().decode(Settings.self, from: Data(saved.utf8))
+        var expected = Settings()
+        expected.numberRow = true
+        expected.autocorrect = .assertive
+        XCTAssertEqual(settings, expected)
+        let written = try XCTUnwrap(String(data: JSONEncoder().encode(settings), encoding: .utf8))
+        XCTAssertFalse(written.contains("legend"))
+        XCTAssertFalse(written.contains("keyHeight"))
     }
 
     func testTheOldTrailSwitchBecomesAStyle() throws {

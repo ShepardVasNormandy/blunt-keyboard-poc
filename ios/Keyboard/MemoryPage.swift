@@ -23,7 +23,7 @@ final class MemoryPage: PanelPage {
         clear()
         hint("Everything Blunt has learned from you in \(language.name). It stays on this phone. Remove any of it.").font = Theme.ui(14)
         hint([count(m.learned.count, "learned", "learned"), count(m.pairCount, "pair", "pairs"), count(m.blocked.count, "blocked", "blocked"),
-              count(m.shortcuts.count, "shortcut", "shortcuts")].joined(separator: " \u{b7} "), mono: true)
+              count(m.shortcuts.count, "shortcut", "shortcuts")].joined(separator: " \u{b7} "), small: true)
 
         heading("Words it learned")
         hint("Not in the dictionary. A word is learned when you keep it after a correction, pick it in quotes, or type it twice.")
@@ -106,7 +106,7 @@ final class MemoryPage: PanelPage {
         if let count {
             let c = UILabel()
             c.text = count
-            c.font = Theme.mono(12)
+            c.font = Theme.ui(12)
             styled { c.textColor = $0.muted }
             accessories.append(c)
         }

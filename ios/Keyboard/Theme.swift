@@ -4,13 +4,11 @@ import UIKit
 struct Theme: Equatable {
     var board, key, ink, mod, modInk, accent, shadow: UIColor
     var keyHeight: CGFloat
-    var legend: Settings.Legend
     var isDark: Bool
 
     init(_ settings: Settings, dark: Bool, compact: Bool) {
         isDark = dark
-        legend = settings.legend
-        keyHeight = compact ? min(CGFloat(settings.keyHeight), 32) : CGFloat(settings.keyHeight)
+        keyHeight = compact ? 32 : 44
         if let palette = Colourway.all.first(where: { $0.id == settings.colourway })?.palette {
             board = UIColor(hex: palette.board)
             key = UIColor(hex: palette.key)
@@ -45,18 +43,7 @@ struct Theme: Equatable {
     var pressedKey: UIColor { key.mixed(with: isDark || board.luminance < 0.3 ? .white : .black, by: 0.18) }
     var userInterfaceStyle: UIUserInterfaceStyle { board.luminance < 0.4 ? .dark : .light }
 
-    func font(_ size: CGFloat, _ weight: UIFont.Weight = .regular) -> UIFont {
-        switch legend {
-        case .system: .systemFont(ofSize: size, weight: weight)
-        case .mono: .monospacedSystemFont(ofSize: size, weight: weight)
-        case .rounded:
-            UIFont.systemFont(ofSize: size, weight: weight).fontDescriptor.withDesign(.rounded)
-                .map { UIFont(descriptor: $0, size: size) } ?? .systemFont(ofSize: size, weight: weight)
-        }
-    }
-
     static func ui(_ size: CGFloat, _ weight: UIFont.Weight = .regular) -> UIFont { .systemFont(ofSize: size, weight: weight) }
-    static func mono(_ size: CGFloat, _ weight: UIFont.Weight = .regular) -> UIFont { .monospacedSystemFont(ofSize: size, weight: weight) }
 }
 
 extension UIColor {

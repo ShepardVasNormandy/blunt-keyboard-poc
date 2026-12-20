@@ -8,7 +8,6 @@ final class OptionsPage: PanelPage {
     private var settings: Settings
     private let preview = UIStackView()
     private lazy var previewHeight = preview.heightAnchor.constraint(equalToConstant: theme.keyHeight)
-    private let keyHeightLabel = UILabel()
     private let hint = UILabel()
     private let stage = UIView()
     private var demo: Trail?
@@ -30,7 +29,6 @@ final class OptionsPage: PanelPage {
         let newTrail = settings.trail != self.settings.trail
         self.settings = settings
         if newTrail { playTrail() }
-        keyHeightLabel.text = "\(Int(settings.keyHeight)) pt"
         hint.text = settings.autocorrect.hint
     }
 
@@ -51,30 +49,10 @@ final class OptionsPage: PanelPage {
         previewHeight.isActive = true
         drawPreview()
 
-        keyHeightLabel.font = Theme.mono(12)
-        styled { [keyHeightLabel] in keyHeightLabel.textColor = $0.muted }
-        keyHeightLabel.text = "\(Int(settings.keyHeight)) pt"
-        let slider = UISlider()
-        slider.minimumValue = 36
-        slider.maximumValue = 56
-        slider.value = Float(settings.keyHeight)
-        slider.accessibilityIdentifier = "option.keyHeight"
-        slider.widthAnchor.constraint(equalToConstant: 170).isActive = true
-        slider.addAction(UIAction { [weak self, weak slider] _ in
-            guard let slider else { return }
-            let v = Double(slider.value.rounded())
-            if self?.settings.keyHeight != v { self?.set { $0.keyHeight = v } }
-        }, for: .valueChanged)
-        styled { slider.minimumTrackTintColor = $0.accent }
-
         let reset = button("Reset", id: "option.accent.reset") { [weak self] in self?.set { $0.accent = "" } }
         card([
             row("Colourway", colourways(), stacked: true),
             row("Accent", accents(reset), stacked: true),
-            row("Key height", slider, detail: keyHeightLabel),
-            row("Legends", segments("option.legend", Settings.Legend.allCases.map { ($0.rawValue.capitalized, $0) }, settings.legend) { [weak self] v in
-                self?.set { $0.legend = v }
-            }),
         ])
 
         heading("Keys")
@@ -235,7 +213,7 @@ final class OptionsPage: PanelPage {
         }
     }
 
-    /// A few keys in the current look, so colour, legend and height changes show while the keys are hidden.
+    /// A few keys in the current look, so colour changes show while the keys are hidden.
     private func drawPreview() {
         preview.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let t = theme
@@ -283,7 +261,7 @@ final class OptionsPage: PanelPage {
             keys.isUserInteractionEnabled = false
             let name = UILabel()
             name.text = cw.name
-            name.font = Theme.mono(10, .medium)
+            name.font = Theme.ui(10, .medium)
             name.textColor = ink
             name.textAlignment = .center
             name.adjustsFontSizeToFitWidth = true

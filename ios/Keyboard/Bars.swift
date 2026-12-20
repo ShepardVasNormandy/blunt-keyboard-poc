@@ -10,14 +10,14 @@ final class StatusLine: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        text.font = Theme.mono(11.5)
+        text.font = Theme.ui(11.5)
         text.lineBreakMode = .byTruncatingHead
         text.accessibilityIdentifier = "status.text"
         for (button, title, id) in [(undo, "Undo", "status.undo"), (menu, "Options", "status.options")] {
             var config = UIButton.Configuration.plain()
             config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8)
             config.attributedTitle = AttributedString(title, attributes: AttributeContainer([
-                .font: Theme.mono(12, .medium), .underlineStyle: NSUnderlineStyle.single.rawValue,
+                .font: Theme.ui(12, .medium), .underlineStyle: NSUnderlineStyle.single.rawValue,
             ]))
             button.configuration = config
             button.accessibilityIdentifier = id
@@ -120,7 +120,7 @@ final class SuggestionBar: UIView {
             accessibilityLabel = item?.label
             isEnabled = item != nil && item?.isGhost != true
             let ghost = item?.isGhost == true
-            label.font = ghost ? UIFont.italicSystemFont(ofSize: 17) : theme.font(17)
+            label.font = ghost ? UIFont.italicSystemFont(ofSize: 17) : Theme.ui(17)
             label.textColor = theme.ink.withAlphaComponent(ghost ? 0.55 : 1)
             let primary = item?.isPrimary == true
             backgroundColor = primary ? theme.key : .clear

@@ -143,11 +143,11 @@ class PanelPage: UIScrollView {
         return l
     }
 
-    @discardableResult func hint(_ text: String, mono: Bool = false) -> UILabel {
+    @discardableResult func hint(_ text: String, small: Bool = false) -> UILabel {
         let l = UILabel()
         l.text = text
         l.numberOfLines = 0
-        l.font = mono ? Theme.mono(12, .medium) : Theme.ui(13.5)
+        l.font = small ? Theme.ui(12, .medium) : Theme.ui(13.5)
         styled { l.textColor = $0.muted }
         stack.addArrangedSubview(l)
         return l
