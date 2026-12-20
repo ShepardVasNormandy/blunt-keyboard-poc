@@ -44,6 +44,21 @@ final class ScreenTests: XCTestCase {
         XCTAssertTrue(key("a").waitForExistence(timeout: 5))
     }
 
+    /// Slow swipes in each trail and two colourways, for a screen recording to catch mid-stroke.
+    func testTrails() throws {
+        continueAfterFailure = false
+        _ = try BluntKeyboard.open(in: "field.notes")
+        for colourway in ["stock", "laser", "oled"] {
+            for trail in ["Plain", "Rainbow", "Sparkly"] {
+                BluntKeyboard.choose(trail: trail, colourway: colourway)
+                try XCTContext.runActivity(named: "swipe \(colourway) \(trail.lowercased())") { _ in
+                    try BluntKeyboard.swipe("keyboard", seconds: 1.4)
+                }
+            }
+        }
+        BluntKeyboard.choose(trail: "Plain", colourway: "stock")
+    }
+
     private func shoot(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name

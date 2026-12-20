@@ -24,6 +24,17 @@ final class KeyboardTests: XCTestCase {
         expect(field, toRead: "Hello ")
     }
 
+    func testEveryTrailStillTypesAWord() throws {
+        let field = try BluntKeyboard.open(in: "field.normal")
+        BluntKeyboard.choose(trail: "Rainbow")
+        try BluntKeyboard.swipe("hello")
+        expect(field, toRead: "Hello ")
+        BluntKeyboard.choose(trail: "Sparkly")
+        try BluntKeyboard.swipe("world")
+        expect(field, toRead: "Hello world ")
+        BluntKeyboard.choose(trail: "Plain")
+    }
+
     func testFrenchPutsTheAccentsIn() throws {
         let field = try BluntKeyboard.open(in: "field.normal")
         key("language").tap()

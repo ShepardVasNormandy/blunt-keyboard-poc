@@ -40,6 +40,20 @@ enum BluntKeyboard {
         }
     }
 
+    /// Opens Options, makes the choices and goes back to the keys.
+    static func choose(trail: String? = nil, colourway: String? = nil) {
+        app.buttons["status.options"].tap()
+        let trails = app.segmentedControls["option.trail"]
+        XCTAssertTrue(trails.waitForExistence(timeout: 5))
+        if let colourway { app.buttons["option.colourway.\(colourway)"].tap() }
+        if let trail {
+            trails.buttons[trail].tap()
+            XCTAssertTrue(trails.buttons[trail].isSelected, "\(trail) is not chosen")
+        }
+        app.buttons["tab.keys"].tap()
+        XCTAssertTrue(aKey.waitForExistence(timeout: 5))
+    }
+
     /// Screen points through the centres of the letters' keys, about 8 points apart.
     static func path(_ word: String) -> [CGPoint] {
         let stops = word.map { key(String($0)).frame }.map { CGPoint(x: $0.midX, y: $0.midY) }
