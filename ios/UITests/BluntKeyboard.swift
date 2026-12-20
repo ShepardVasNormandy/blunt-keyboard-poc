@@ -42,7 +42,7 @@ enum BluntKeyboard {
 
     /// Opens Options, makes the choices and goes back to the keys.
     static func choose(trail: String? = nil, colourway: String? = nil) {
-        app.buttons["status.options"].tap()
+        app.buttons["bar.options"].tap()
         let trails = app.segmentedControls["option.trail"]
         XCTAssertTrue(trails.waitForExistence(timeout: 5))
         if let colourway { app.buttons["option.colourway.\(colourway)"].tap() }

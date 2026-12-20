@@ -7,12 +7,15 @@ final class KeyboardViewController: UIInputViewController {
     private let log = Logger(subsystem: "blunt.keyboard", category: "timing")
 
     private var session: TypingSession!
-    private let status = StatusLine()
     private let bar = SuggestionBar()
     private let keys = KeysView()
     private var panel: PanelView?
     private lazy var height = view.heightAnchor.constraint(equalToConstant: 290)
-    private var saveTimer: Timer?, recheckTimer: Timer?
+    private lazy var barHeight = bar.heightAnchor.constraint(equalToConstant: SuggestionBar.height(compact: false))
+    private var saveTimer: Timer?, recheckTimer: Timer?, noteTimer: Timer?
+    /// The session's last message, while it shows in the suggestion row.
+    private var note: String?
+    private var said = ""
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -21,21 +24,17 @@ final class KeyboardViewController: UIInputViewController {
         session = TypingSession(store: FileStore(directory: folder))
         log.notice("session ready \(self.ms(since: self.made)) ms after load")
 
-        for v in [status, bar, keys] as [UIView] {
+        for v in [bar, keys] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
         }
         height.priority = .required - 1
         NSLayoutConstraint.activate([
             height,
-            status.topAnchor.constraint(equalTo: view.topAnchor),
-            status.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            status.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            status.heightAnchor.constraint(equalToConstant: StatusLine.height),
-            bar.topAnchor.constraint(equalTo: status.bottomAnchor),
+            bar.topAnchor.constraint(equalTo: view.topAnchor),
             bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            bar.heightAnchor.constraint(equalToConstant: SuggestionBar.height),
+            barHeight,
             keys.topAnchor.constraint(equalTo: bar.bottomAnchor),
             keys.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             keys.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -50,8 +49,8 @@ final class KeyboardViewController: UIInputViewController {
         keys.onCentres = { [weak self] in self?.session.setKeyCentres($0) }
         bar.onPick = { [weak self] in self?.send(.pick($0)) }
         bar.onHold = { [weak self] in self?.offerBlock($0) }
-        status.undo.addAction(UIAction { [weak self] _ in self?.send(.undo) }, for: .touchUpInside)
-        status.menu.addAction(UIAction { [weak self] _ in self?.open(.options) }, for: .touchUpInside)
+        bar.undo.addAction(UIAction { [weak self] _ in self?.send(.undo) }, for: .touchUpInside)
+        bar.options.addAction(UIAction { [weak self] _ in self?.open(.options) }, for: .touchUpInside)
         registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitVerticalSizeClass.self]) { (self: Self, _) in self.redraw() }
         redraw()
     }
@@ -80,6 +79,9 @@ final class KeyboardViewController: UIInputViewController {
 
     private func send(_ event: TypingSession.Event) {
         apply(session.handle(event))
+        if case .swipeProgress = event {} else { dropNote() }
+        // After a swipe the other readings of it matter more than the message.
+        if case .swipe = event, session.view.slots.contains(where: { $0 != nil }) { said = session.view.status }
         redraw()
         if session.hasUnsavedChanges { saveSoon() }
     }
@@ -151,18 +153,38 @@ final class KeyboardViewController: UIInputViewController {
 
     private func redraw() {
         let v = session.view, s = session.settings, theme = theme
-        status.show(v.status, canUndo: v.canUndo, theme: theme)
-        bar.show(v.slots, theme: theme)
+        if v.status != said {
+            said = v.status
+            if !said.isEmpty { showNote(said) }
+        }
+        barHeight.constant = SuggestionBar.height(compact: traitCollection.verticalSizeClass == .compact)
+        bar.show(v.slots, note: note, canUndo: v.canUndo, theme: theme)
         let (label, isAction) = returnKey
         let plan = KeyPlan(KeyPlan.Context(
             layout: s.layout.id, language: s.language, layer: v.layer, numberRow: s.numberRow, punctKeys: s.punctKeys,
             kind: hostTraits.kind, needsGlobe: needsInputModeSwitchKey, returnLabel: label, returnIsAction: isAction))
         keys.show(plan, theme: theme, shift: v.shift, options: KeysView.Options(swipe: s.swipe, popups: s.popups, trail: s.trail))
-        let keyboard = StatusLine.height + SuggestionBar.height + KeysView.height(rows: plan.rows.count, keyHeight: theme.keyHeight)
+        let keyboard = barHeight.constant + KeysView.height(rows: plan.rows.count, keyHeight: theme.keyHeight)
         let total = panel == nil ? keyboard : max(keyboard, 330)
         if height.constant != total { height.constant = total }
-        for v in [status, bar, keys] as [UIView] { v.isHidden = panel != nil }
+        for v in [bar, keys] as [UIView] { v.isHidden = panel != nil }
         panel?.style(theme)
+    }
+
+    private func showNote(_ text: String) {
+        note = text
+        noteTimer?.invalidate()
+        noteTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.dropNote()
+                self?.redraw()
+            }
+        }
+    }
+
+    private func dropNote() {
+        noteTimer?.invalidate()
+        note = nil
     }
 
     // MARK: Options and Memory

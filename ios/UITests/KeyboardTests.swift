@@ -18,6 +18,20 @@ final class KeyboardTests: XCTestCase {
         expect(field, toRead: "Teh")
     }
 
+    func testACorrectionSaysSoInTheSuggestionRowWithUndo() throws {
+        let field = try BluntKeyboard.open(in: "field.normal")
+        BluntKeyboard.type("teh ")
+        expect(field, toRead: "The ")
+        let undo = app.buttons["bar.undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["bar.message"].label.contains("\u{2192} The"), app.staticTexts["bar.message"].label)
+        undo.tap()
+        expect(field, toRead: "Teh")
+        BluntKeyboard.type("a")
+        XCTAssertFalse(app.staticTexts["bar.message"].exists, "The message outstayed the next key")
+        XCTAssertTrue(app.buttons["suggestion.1"].exists)
+    }
+
     func testASwipeTypesAWord() throws {
         let field = try BluntKeyboard.open(in: "field.normal")
         try BluntKeyboard.swipe("hello")
@@ -81,7 +95,7 @@ final class KeyboardTests: XCTestCase {
     }
 
     private func setNumberRow(on: Bool) throws {
-        app.buttons["status.options"].tap()
+        app.buttons["bar.options"].tap()
         let toggle = app.switches["option.numberRow"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         if (toggle.value as? String == "1") != on { toggle.tap() }
