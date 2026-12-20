@@ -9,6 +9,7 @@ final class KeysView: UIView {
     }
 
     var onEvent: (TypingSession.Event) -> Void = { _ in }
+    var haptics: Haptics?
     var onLanguage: () -> Void = {}
     var onGlobe: (UIView, UIEvent?) -> Void = { _, _ in }
     /// Letter centres in key widths, after every layout.
@@ -196,6 +197,7 @@ final class KeysView: UIView {
             let press = Press(key: index, at: p)
             presses[ObjectIdentifier(touch)] = press
             keys[index].isDown = true
+            haptics?.play(keys[index].spec.action.feel)
             switch keys[index].spec.action {
             case .character(let ch):
                 showBalloon(index)

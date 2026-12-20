@@ -14,6 +14,7 @@ final class SavingTests: XCTestCase {
         first.settings.colourway = .laser
         first.settings.autocorrect = .assertive
         first.settings.layouts[.en] = .qwertz
+        first.settings.haptics = false
         try first.save()
 
         let second = start()

@@ -105,6 +105,29 @@ enum BluntKeyboard {
         settings.terminate()
     }
 
+    /// Switches Allow Full Access for Blunt on or off in Settings. iOS restarts the keyboard when it changes.
+    static func setFullAccess(_ on: Bool) throws {
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.terminate()
+        settings.launch()
+        try tap(settings.buttons["com.apple.settings.general"], in: settings)
+        try tap(settings.staticTexts["Keyboard"], in: settings)
+        try tap(settings.cells["KEYBOARDS"], in: settings)
+        try tap(settings.staticTexts["Blunt"].firstMatch, in: settings)
+        let toggle = settings.switches["Allow Full Access"]
+        guard toggle.waitForExistence(timeout: 10) else { throw SetupError("No Full Access switch\n\(settings.debugDescription)") }
+        if (toggle.value as? String == "1") != on {
+            toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
+            let allow = settings.alerts.buttons["Allow"]
+            if on, allow.waitForExistence(timeout: 5) { allow.tap() }
+        }
+        let switched = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", on ? "1" : "0"), object: toggle)
+        guard XCTWaiter().wait(for: [switched], timeout: 5) == .completed else {
+            throw SetupError("Full Access did not switch \(on ? "on" : "off")\n\(settings.debugDescription)")
+        }
+        settings.terminate()
+    }
+
     private static func tap(_ element: XCUIElement, in settings: XCUIApplication) throws {
         _ = element.waitForExistence(timeout: 10)
         for _ in 0..<6 where !(element.exists && element.isHittable) { settings.swipeUp() }

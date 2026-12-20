@@ -12,6 +12,12 @@ final class KeyboardViewController: UIInputViewController {
     private var panel: PanelView?
     private lazy var height = view.heightAnchor.constraint(equalToConstant: 290)
     private lazy var barHeight = bar.heightAnchor.constraint(equalToConstant: SuggestionBar.height(compact: false))
+    private lazy var taptic = Taptic(view: view)
+    #if DEBUG
+    private lazy var haptics: Haptics = HapticsProbe(taptic, in: view)
+    #else
+    private lazy var haptics: Haptics = taptic
+    #endif
     private var saveTimer: Timer?, recheckTimer: Timer?, noteTimer: Timer?
     /// The session's last message, while it shows in the suggestion row.
     private var note: String?
@@ -42,12 +48,16 @@ final class KeyboardViewController: UIInputViewController {
         ])
 
         keys.onEvent = { [weak self] in self?.send($0) }
+        keys.haptics = haptics
         keys.onLanguage = { [weak self] in self?.switchLanguage() }
         keys.onGlobe = { [weak self] view, event in
             if let event { self?.handleInputModeList(from: view, with: event) }
         }
         keys.onCentres = { [weak self] in self?.session.setKeyCentres($0) }
-        bar.onPick = { [weak self] in self?.send(.pick($0)) }
+        bar.onPick = { [weak self] in
+            self?.haptics.play(.tap)
+            self?.send(.pick($0))
+        }
         bar.onHold = { [weak self] in self?.offerBlock($0) }
         bar.undo.addAction(UIAction { [weak self] _ in self?.send(.undo) }, for: .touchUpInside)
         bar.options.addAction(UIAction { [weak self] _ in self?.open(.options) }, for: .touchUpInside)
@@ -57,6 +67,9 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        taptic.hasFullAccess = hasFullAccess
+        taptic.isOn = session.settings.haptics
+        taptic.prepare()
         syncHost()
     }
 
@@ -78,7 +91,9 @@ final class KeyboardViewController: UIInputViewController {
     // MARK: talking to the session
 
     private func send(_ event: TypingSession.Event) {
-        apply(session.handle(event))
+        let output = session.handle(event)
+        apply(output)
+        if case .swipe = event, output.edits.contains(where: { if case .insert = $0 { true } else { false } }) { haptics.play(.word) }
         if case .swipeProgress = event {} else { dropNote() }
         // After a swipe the other readings of it matter more than the message.
         if case .swipe = event, session.view.slots.contains(where: { $0 != nil }) { said = session.view.status }
@@ -206,7 +221,7 @@ final class KeyboardViewController: UIInputViewController {
         }()
         switch tab {
         case .options:
-            panel.show(tab, page: OptionsPage(settings: session.settings, theme: theme) { [weak self] in self?.changeSettings($0) })
+            panel.show(tab, page: OptionsPage(settings: session.settings, theme: theme, hasFullAccess: hasFullAccess) { [weak self] in self?.changeSettings($0) })
         case .memory:
             let page = MemoryPage(theme: theme) { [weak self] in self?.changeMemory($0) }
             panel.show(tab, page: page)
@@ -220,6 +235,7 @@ final class KeyboardViewController: UIInputViewController {
         var s = session.settings
         change(&s)
         session.settings = s
+        taptic.isOn = s.haptics
         saveNow()
         (panel?.page as? OptionsPage)?.update(s)
         redraw()

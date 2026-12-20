@@ -6,6 +6,7 @@ final class OptionsPage: PanelPage {
 
     private let change: ((inout Settings) -> Void) -> Void
     private var settings: Settings
+    private let hasFullAccess: Bool
     private let preview = UIStackView()
     private lazy var previewHeight = preview.heightAnchor.constraint(equalToConstant: theme.keyHeight)
     private let hint = UILabel()
@@ -16,8 +17,9 @@ final class OptionsPage: PanelPage {
     private var demoStart: CFTimeInterval = 0
     private var demoSent = 0
 
-    init(settings: Settings, theme: Theme, change: @escaping ((inout Settings) -> Void) -> Void) {
+    init(settings: Settings, theme: Theme, hasFullAccess: Bool, change: @escaping ((inout Settings) -> Void) -> Void) {
         self.settings = settings
+        self.hasFullAccess = hasFullAccess
         self.change = change
         super.init(theme: theme)
         build()
@@ -66,6 +68,7 @@ final class OptionsPage: PanelPage {
             toggle("Key pop-ups", "popups", \.popups),
             toggle("Swipe typing", "swipe", \.swipe),
             row("Trail", trailChoice(), stacked: true),
+            toggle("Haptics", "haptics", \.haptics, detail: hapticsDetail()),
         ])
 
         heading("Corrections")
@@ -91,7 +94,19 @@ final class OptionsPage: PanelPage {
             .font = Theme.ui(12)
     }
 
-    private func toggle(_ title: String, _ id: String, _ key: WritableKeyPath<Settings, Bool>) -> UIView {
+    private func hapticsDetail() -> UILabel {
+        let l = UILabel()
+        l.numberOfLines = 0
+        l.font = Theme.ui(13)
+        l.accessibilityIdentifier = "option.haptics.detail"
+        l.text = hasFullAccess
+            ? "A light tap as each key goes down."
+            : "Does nothing until you allow Full Access: Settings, General, Keyboard, Keyboards, Blunt, Allow Full Access. Blunt uses it for haptics and nothing else."
+        styled { l.textColor = $0.muted }
+        return l
+    }
+
+    private func toggle(_ title: String, _ id: String, _ key: WritableKeyPath<Settings, Bool>, detail: UILabel? = nil) -> UIView {
         let s = UISwitch()
         s.isOn = settings[keyPath: key]
         s.accessibilityIdentifier = "option.\(id)"
@@ -101,7 +116,7 @@ final class OptionsPage: PanelPage {
             self?.set { $0[keyPath: key] = on }
         }, for: .valueChanged)
         styled { s.onTintColor = $0.accent }
-        return row(title, s)
+        return row(title, s, detail: detail)
     }
 
     private func segments<V: Equatable>(_ id: String, _ items: [(String, V)], _ selected: V, _ pick: @escaping (V) -> Void) -> UISegmentedControl {

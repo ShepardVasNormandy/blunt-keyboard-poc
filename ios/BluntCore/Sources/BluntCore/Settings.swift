@@ -22,6 +22,8 @@ public struct Settings: Equatable, Sendable {
     public var popups = true
     public var swipe = true
     public var trail = Trail.plain
+    /// A light tap as each key goes down. Needs Full Access.
+    public var haptics = true
     public var autocorrect = Autocorrect.careful
     public var autoCap = true
     public var properNouns = true
@@ -35,7 +37,7 @@ public struct Settings: Equatable, Sendable {
 
 extension Settings: Codable {
     private enum Keys: String, CodingKey {
-        case language, layouts, colourway, accent, numberRow, punctKeys, popups, swipe, trail
+        case language, layouts, colourway, accent, numberRow, punctKeys, popups, swipe, trail, haptics
         case autocorrect, autoCap, properNouns, doubleSpace, learn
     }
 
@@ -59,6 +61,7 @@ extension Settings: Codable {
         read(.popups, &popups)
         read(.swipe, &swipe)
         if let on = try? c.decode(Bool.self, forKey: .trail) { trail = on ? .plain : .off } else { read(.trail, &trail) }
+        read(.haptics, &haptics)
         read(.autocorrect, &autocorrect)
         read(.autoCap, &autoCap)
         read(.properNouns, &properNouns)
@@ -77,6 +80,7 @@ extension Settings: Codable {
         try c.encode(popups, forKey: .popups)
         try c.encode(swipe, forKey: .swipe)
         try c.encode(trail, forKey: .trail)
+        try c.encode(haptics, forKey: .haptics)
         try c.encode(autocorrect, forKey: .autocorrect)
         try c.encode(autoCap, forKey: .autoCap)
         try c.encode(properNouns, forKey: .properNouns)

@@ -78,13 +78,13 @@ final class KeyboardTests: XCTestCase {
     func testOptionsSurviveRelaunchingTheApp() throws {
         _ = try BluntKeyboard.open(in: "field.normal")
         XCTAssertFalse(key("1").exists)
-        try setNumberRow(on: true)
+        try set("numberRow", on: true)
         XCTAssertTrue(key("1").waitForExistence(timeout: 5))
 
         app.terminate()
         _ = try BluntKeyboard.open(in: "field.normal")
         XCTAssertTrue(key("1").waitForExistence(timeout: 5), "The number row did not survive a relaunch")
-        try setNumberRow(on: false)
+        try set("numberRow", on: false)
         XCTAssertFalse(key("1").exists)
     }
 
@@ -94,9 +94,69 @@ final class KeyboardTests: XCTestCase {
         expect(field, toRead: "teh ")
     }
 
-    private func setNumberRow(on: Bool) throws {
+    func testOptionsOfferOnlyWhatIsLeft() throws {
+        _ = try BluntKeyboard.open(in: "field.normal")
         app.buttons["bar.options"].tap()
-        let toggle = app.switches["option.numberRow"]
+        XCTAssertTrue(app.switches["option.haptics"].waitForExistence(timeout: 5))
+        let colourways = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'option.colourway.'"))
+        XCTAssertEqual(colourways.allElementsBoundByIndex.map(\.identifier).sorted(),
+                       ["option.colourway.carbon", "option.colourway.laser", "option.colourway.system"])
+        for gone in ["option.keyHeight", "option.legend"] {
+            XCTAssertFalse(app.descendants(matching: .any)[gone].exists, gone)
+        }
+        for gone in ["Key height", "Legends"] { XCTAssertFalse(app.staticTexts[gone].exists, gone) }
+        app.buttons["tab.keys"].tap()
+        XCTAssertTrue(key("a").waitForExistence(timeout: 5))
+    }
+
+    /// The simulator has no Taptic Engine, so this reads what the keyboard asked for and what came of it.
+    func testHapticsFollowTheKeysAndFullAccess() throws {
+        try BluntKeyboard.setFullAccess(false)
+        _ = try BluntKeyboard.open(in: "field.normal")
+        let probe = app.descendants(matching: .any)["haptics.probe"]
+        func felt(_ tail: String) {
+            let heard = expectation(for: NSPredicate(format: "value ENDSWITH %@", tail), evaluatedWith: probe)
+            wait(for: [heard], timeout: 5)
+        }
+        key("a").tap()
+        felt("tap:noFullAccess")
+        key("delete").tap()
+        felt("firm:noFullAccess")
+        key("space").tap()
+        felt("firm:noFullAccess")
+        key("shift").tap()
+        felt("tap:noFullAccess")
+        key("numbers").tap()
+        felt("tap:noFullAccess")
+        key("letters").tap()
+        try BluntKeyboard.swipe("hello")
+        felt("tap:noFullAccess word:noFullAccess")
+
+        app.buttons["bar.options"].tap()
+        XCTAssertTrue(app.staticTexts["option.haptics.detail"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["option.haptics.detail"].label.contains("Allow Full Access"))
+        app.buttons["tab.keys"].tap()
+        try set("haptics", on: false)
+        key("a").tap()
+        felt("tap:off")
+        try set("haptics", on: true)
+
+        try BluntKeyboard.setFullAccess(true)
+        addTeardownBlock { @MainActor in try? BluntKeyboard.setFullAccess(false) }
+        _ = try BluntKeyboard.open(in: "field.normal")
+        key("a").tap()
+        felt("tap:yes")
+        key("delete").tap()
+        felt("firm:yes")
+        app.buttons["bar.options"].tap()
+        XCTAssertTrue(app.staticTexts["option.haptics.detail"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["option.haptics.detail"].label.contains("Allow Full Access"))
+        app.buttons["tab.keys"].tap()
+    }
+
+    private func set(_ option: String, on: Bool) throws {
+        app.buttons["bar.options"].tap()
+        let toggle = app.switches["option.\(option)"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         if (toggle.value as? String == "1") != on { toggle.tap() }
         expect(toggle, toRead: on ? "1" : "0")

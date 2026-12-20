@@ -32,13 +32,14 @@ struct SetupView: View {
                 } header: {
                     Text("Try it")
                 } footer: {
-                    Text("Blunt does not ask for Full Access. What you type stays on this phone.")
+                    Text("Blunt asks for Full Access only so keys can tap back with haptics. It has no network code, and what you type stays on this phone.")
                 }
                 Section("Switch it on") {
                     Text("1. Open Settings, then General, Keyboard, Keyboards.")
                     Text("2. Tap Add New Keyboard and choose Blunt.")
-                    Text("3. Come back here and tap a field above.")
-                    Text("4. Hold the globe key and choose Blunt.")
+                    Text("3. For haptics, tap Blunt and switch on Allow Full Access.")
+                    Text("4. Come back here and tap a field above.")
+                    Text("5. Hold the globe key and choose Blunt.")
                     Button("Open Settings") {
                         openURL(URL(string: UIApplication.openSettingsURLString)!)
                     }
