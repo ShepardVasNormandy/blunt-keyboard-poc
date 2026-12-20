@@ -10,6 +10,7 @@ final class OptionsPage: PanelPage {
     private lazy var previewHeight = preview.heightAnchor.constraint(equalToConstant: theme.keyHeight)
     private let keyHeightLabel = UILabel()
     private let hint = UILabel()
+    private let stage = UIView()
     private var demo: Trail?
     private var demoPath: [CGPoint] = []
     private var demoLink: CADisplayLink?
@@ -86,9 +87,7 @@ final class OptionsPage: PanelPage {
             toggle("Comma and full stop keys", "punctKeys", \.punctKeys),
             toggle("Key pop-ups", "popups", \.popups),
             toggle("Swipe typing", "swipe", \.swipe),
-            row("Trail", segments("option.trail", Settings.Trail.allCases.map { ($0.rawValue.capitalized, $0) }, settings.trail) { [weak self] v in
-                self?.set { $0.trail = v }
-            }),
+            row("Trail", trailChoice(), stacked: true),
         ])
 
         heading("Corrections")
@@ -192,21 +191,30 @@ final class OptionsPage: PanelPage {
         return row
     }
 
-    /// Swipes "blunt" across the preview keys in the chosen trail.
+    /// The choice, over a strip where each pick swipes once.
+    private func trailChoice() -> UIView {
+        let choice = segments("option.trail", Settings.Trail.allCases.map { ($0.rawValue.capitalized, $0) }, settings.trail) { [weak self] v in
+            self?.set { $0.trail = v }
+        }
+        stage.heightAnchor.constraint(equalToConstant: 34).isActive = true
+        let column = UIStackView(arrangedSubviews: [choice, stage])
+        column.axis = .vertical
+        column.spacing = 4
+        return column
+    }
+
     private func playTrail() {
         demoLink?.invalidate()
         demo?.removeFromSuperview()
         demo = settings.trail.makeView()
         guard let demo else { return }
-        demo.frame = preview.bounds
+        demo.frame = stage.bounds
         demo.style(theme)
-        preview.addSubview(demo)
-        let centres = preview.arrangedSubviews.dropFirst().dropLast().map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) }
-        guard let first = centres.first, let end = centres.last else { return }
-        let lift = preview.bounds.height * 0.22
+        stage.addSubview(demo)
+        let b = stage.bounds.insetBy(dx: 24, dy: 9)
         demoPath = (0...48).map { i in
             let t = CGFloat(i) / 48
-            return CGPoint(x: first.x + (end.x - first.x) * t, y: first.y - sin(t * .pi * 2) * lift)
+            return CGPoint(x: b.minX + b.width * t, y: b.midY - sin(t * .pi * 3) * b.height / 2)
         }
         demoStart = CACurrentMediaTime()
         demoSent = 0
