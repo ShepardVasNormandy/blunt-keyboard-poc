@@ -24,7 +24,9 @@ prediction, careful autocorrect, an editable learning memory and visual options.
     site/js/layouts.js             QWERTY / AZERTY / QWERTZ, long-press variants, colourways
     site/js/host.js                stand-in for the text field when the page runs inside an iOS keyboard extension
     site/data/en.json              language pack: 62,941 words, 107,939 word pairs
-    tools/build-data.mjs           builds the language pack
+    site/data/fr.json              French language pack: 72,595 words, 228,723 word pairs (not used by the web page)
+    tools/build-data.mjs           builds the English language pack
+    tools/build-data-fr.mjs        builds the French language pack
     tools/eval.mjs                 engine tests and benchmark
 
 ## How the engine decides
@@ -54,6 +56,20 @@ Sources, none of them stored here:
 | `dictionary-en`, `dictionary-en-gb`, `nspell` | npm | see each package |
 
 The film corpus is the one to replace before this is more than a prototype.
+
+French:
+
+    node tools/build-data-fr.mjs <sources-dir>
+
+| File | From | Licence |
+| --- | --- | --- |
+| `large_fr.msgpack.gz` | `wordfreq` 3.1.1 (PyPI), `wordfreq/data/` in the wheel | code Apache-2.0, data CC BY-SA 4.0 |
+| `fra_sentences.tsv` | Tatoeba, `exports/per_language/fra/fra_sentences.tsv.bz2`, export of 2026-12-19 | CC BY 2.0 FR |
+| `sentence-collector.txt`, `wiki-1.fr.txt`, `wiki-2.fr.txt` | Common Voice, `server/data/fr` at commit `3acf94e` | CC0 1.0 |
+| `node_modules/dictionary-fr` | npm 3.0.0, Hunspell French by Grammalecte | MPL-2.0 |
+| `node_modules/nspell`, `node_modules/is-buffer` | npm 2.1.5 and 2.0.5, build only | MIT |
+
+The French build also reads `site/data/en.json`, so rebuild French after changing English.
 
 ## Known limits
 
