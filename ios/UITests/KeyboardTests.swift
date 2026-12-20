@@ -32,6 +32,16 @@ final class KeyboardTests: XCTestCase {
         XCTAssertTrue(app.buttons["suggestion.1"].exists)
     }
 
+    /// The keyboard's background is clear; a touch in a gap must still reach the nearest key.
+    func testATapBetweenKeysTypesTheNearerOne() throws {
+        let field = try BluntKeyboard.open(in: "field.literal")
+        let g = key("g").frame, h = key("h").frame, t = key("t").frame
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: (g.maxX + h.minX) / 2 + 1, dy: h.midY)).tap()
+        origin.withOffset(CGVector(dx: t.midX, dy: (t.maxY + g.minY) / 2 - 1)).tap()
+        expect(field, toRead: "ht")
+    }
+
     func testASwipeTypesAWord() throws {
         let field = try BluntKeyboard.open(in: "field.normal")
         try BluntKeyboard.swipe("hello")

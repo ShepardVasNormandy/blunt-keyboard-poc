@@ -30,6 +30,8 @@ final class KeyboardViewController: UIInputViewController {
         session = TypingSession(store: FileStore(directory: folder))
         log.notice("session ready \(self.ms(since: self.made)) ms after load")
 
+        // iOS gives a keyboard no touches where it draws nothing at all, so the gaps between keys get a trace of colour.
+        view.backgroundColor = UIColor(white: 0.5, alpha: 0.01)
         for v in [bar, keys] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
