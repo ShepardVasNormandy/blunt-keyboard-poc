@@ -16,6 +16,8 @@ struct LanguageRules: Sendable {
     var alwaysCapital: String?
     /// Tokens ending in an apostrophe that stand on their own and give context to what follows.
     var elisions: [String] = []
+    /// The first letters, without accents, of a word that can follow an elision.
+    var elidedFirsts: Set<Character> = []
     /// Cost in nats of a missing or wrong accent. nil: an accented letter is a letter like any other.
     var accentSlip: Double?
     /// Marks that keep the space before them.
@@ -43,6 +45,7 @@ extension Language {
         name: "Fran\u{e7}ais",
         defaultLayout: .azerty,
         elisions: ["l'", "d'", "j'", "qu'", "c'", "n'", "s'", "m'", "t'", "jusqu'", "lorsqu'", "puisqu'", "quoiqu'"],
+        elidedFirsts: ["a", "e", "i", "o", "u", "y", "h"],
         accentSlip: 0.3,
         spacedMarks: ["?", "!", ":", ";"],
         closingMarks: ["\"", "'", "\u{201d}", "\u{2019}", ")", "]", "\u{bb}"]

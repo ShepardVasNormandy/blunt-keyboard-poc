@@ -56,7 +56,8 @@ final class Typist {
     private final class Clock { var now = Date(timeIntervalSince1970: 1_800_000_000) }
     private let clock: Clock
 
-    init(_ language: Language = .en, lag: Int = 0, window: Int = 1000, store: MemoryStore = MemoryStore()) {
+    /// French uses the small pack in Fixtures unless `realPacks` is set.
+    init(_ language: Language = .en, lag: Int = 0, window: Int = 1000, store: MemoryStore = MemoryStore(), realPacks: Bool = false) {
         host = FakeHost(lag: lag, window: window)
         self.store = store
         let clock = Clock()
@@ -66,7 +67,7 @@ final class Typist {
             settings.language = language
             store.files["settings"] = try! JSONEncoder().encode(settings)
         }
-        session = TypingSession(store: store, loadPack: { $0 == .fr ? try frenchPack() : try .bundled($0) }, clock: { clock.now })
+        session = TypingSession(store: store, loadPack: { $0 == .fr && !realPacks ? try frenchPack() : try .bundled($0) }, clock: { clock.now })
     }
 
     var text: String { host.text }

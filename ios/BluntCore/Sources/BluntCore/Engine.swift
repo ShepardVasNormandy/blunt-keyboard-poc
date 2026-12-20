@@ -117,6 +117,7 @@ package final class Engine {
 
     private struct Elision { let word: String; let letters: [UInt16]; let id: Int }
     private let elisions: [Elision]
+    private let elidedFirsts: [UInt16]
 
     private var centres: [(letter: UInt16, at: Point)] = []
     private var centreOf = [Point?](repeating: nil, count: 128)
@@ -133,6 +134,7 @@ package final class Engine {
         elisions = pack.language.rules.elisions.compactMap { word in
             pack.id(of: word).map { Elision(word: word, letters: Array(word.utf16.dropLast()), id: $0) }
         }
+        elidedFirsts = pack.language.rules.elidedFirsts.map { $0.utf16.first! }.sorted()
         adjacent.initialize(repeating: false, count: 128 * 128)
         grid.initialize(repeating: 0, count: 48 * 52)
         corners.initialize(repeating: 0, count: 2 * 256)
@@ -451,7 +453,7 @@ package final class Engine {
         var rest = typed
         rest.base.removeFirst(e.letters.count)
         rest.marks.removeFirst(e.letters.count)
-        guard let first = rest.base.first, isVowel(first) || first == 104 || first == 121 else { return [] }
+        guard let first = rest.base.first, elidedFirsts.contains(first) else { return [] }
         let usual = Set(pack.followers(e.id).map(\.id))
         return rest.withView { t in
             pack.ids(startingWith: first).compactMap { id in
@@ -536,11 +538,11 @@ package final class Engine {
         return total
     }
 
-    /// Fills `corners` with the key centres a word runs through. nil if a letter has no key.
-    @inline(__always) private func trace(_ w: SpellingView) -> Int? {
+    /// Fills `corners` with the key centres a word runs through, after the letters of `lead`. nil if a letter has no key.
+    @inline(__always) private func trace(_ w: SpellingView, after lead: [UInt16] = []) -> Int? {
         var count = 0, last = UInt16(0), i = 0
-        while i < w.count {
-            let ch = w.base[i]
+        while i < lead.count + w.count {
+            let ch = i < lead.count ? lead[i] : w.base[i - lead.count]
             i += 1
             if !isSwipeLetter(ch) || ch == last { continue }
             guard let p = centreOf[Int(ch)] else { return nil }
@@ -550,6 +552,12 @@ package final class Engine {
             last = ch
         }
         return count > 0 ? count : nil
+    }
+
+    @inline(__always) private func lastLetter(_ w: SpellingView) -> UInt16? {
+        var i = w.count - 1
+        while i >= 0, !isSwipeLetter(w.base[i]) { i -= 1 }
+        return i >= 0 ? w.base[i] : nil
     }
 
     /// Points are in key widths, in the same space as the centres.
@@ -566,15 +574,17 @@ package final class Engine {
         let starts = centres.filter { distance($0.at.x - from.x, $0.at.y - from.y) < swipeReach }.map(\.letter)
         let ends = centres.filter { distance($0.at.x - to.x, $0.at.y - to.y) < swipeReach }.map(\.letter)
 
-        var best = Best<Int>(limit)
+        // A word after an elision (c'est, l'hôpital) is one candidate whose path runs through both.
+        struct Swiped { var id: Int; var elision: Int? }
+        var best = Best<Swiped>(limit)
         gesture.withUnsafeBufferPointer { buffer in
             let g = buffer.baseAddress!
-            func consider(_ id: Int, _ w: SpellingView) {
-                guard let count = trace(w) else { return }
+            func consider(_ id: Int, _ w: SpellingView, after pair: (elision: Int, model: Double)? = nil) {
+                guard let count = trace(w, after: pair.map { elisions[$0.elision].letters } ?? []) else { return }
                 let ideal = length(corners, count)
                 // People cut corners, so a gesture is usually a little shorter than the ideal path.
                 if total < 0.5 * ideal - 1.0 || total > 1.4 * ideal + 1.6 || isBlocked(id) { return }
-                let model = logProbability(id, c)
+                let model = pair?.model ?? logProbability(id, c)
                 // The path's points are made as they are compared, so a poor match stops early.
                 var spread = Spread(corners, count, length: ideal), end = spread
                 func gap(_ i: Int, _ p: (x: Float, y: Float)) -> Double {
@@ -590,22 +600,60 @@ package final class Engine {
                     if sum > budget { return }
                     k += 1
                 }
-                best.push(model - swipeShape * sum / Double(swipePoints) - offEnds, id)
+                if let e = pair?.elision, memory.isBlocked(elisions[e].word + word(id)) { return }
+                best.push(model - swipeShape * sum / Double(swipePoints) - offEnds, Swiped(id: id, elision: pair?.elision))
             }
             for s in starts {
                 for e in ends {
                     for id in pack.ids(from: s, to: e) { consider(Int(id), pack.spelling(Int(id))) }
                 }
             }
-            for (i, own) in taught.enumerated() {
-                let letters = Spelling(own.word, foldingAccents: true).letters
-                guard letters.count >= 2, starts.contains(letters[0]), ends.contains(letters[letters.count - 1]) else { continue }
+            let taughtPaths = taught.map { own in
                 var path = own.spelling
-                path.base = letters
-                path.marks = letters
+                path.base = Spelling(own.word, foldingAccents: true).letters
+                path.marks = path.base
+                return path
+            }
+            for (i, path) in taughtPaths.enumerated() {
+                guard path.base.count >= 2, starts.contains(path.base[0]), ends.contains(path.base[path.base.count - 1]) else { continue }
                 path.withView { consider(pack.count + i, $0) }
             }
+
+            if let previous = c.previous.word, rules.elisions.contains(previous) { return }
+            for (index, e) in elisions.enumerated() where starts.contains(e.letters[0]) {
+                let after = context(.word(e.word))
+                let lead = logProbability(e.id, c)
+                func considerAfter(_ id: Int, _ w: SpellingView) {
+                    guard w.count > 0, elidedFirsts.contains(w.base[0]), let last = lastLetter(w), ends.contains(last) else { return }
+                    consider(id, w, after: (index, lead + logProbability(id, after)))
+                }
+                var usual = Set(pack.followers(e.id).map(\.id))
+                usual.formUnion(after.ownByID.keys)
+                for id in usual.sorted() { considerAfter(id, pack.spelling(id)) }
+                for (i, path) in taughtPaths.enumerated() { path.withView { considerAfter(pack.count + i, $0) } }
+                // The rest by frequency, down to where the back-off alone cannot make the list.
+                // A path starts and ends on its first and last letters, so missing them has a known cost.
+                let start = centreOf[Int(e.letters[0])]!
+                for end in ends {
+                    let finish = centreOf[Int(end)]!
+                    let a = start.x - from.x, b = start.y - from.y, y = finish.x - to.x, z = finish.y - to.y
+                    let gaps = a * a + b * b + y * y + z * z
+                    let edges = (swipeEnds + swipeShape / Double(swipePoints)) * gaps - 1e-3
+                    if lead - edges <= best.floor { continue }
+                    for first in elidedFirsts {
+                        for id in pack.ids(from: first, to: end) where !usual.contains(Int(id)) {
+                            let id = Int(id), used = uses.isEmpty ? nil : uses[id]
+                            let model = lead + logProbability(unigram: pack.probability(id), follower: nil, uses: used, here: nil, after)
+                            if model - edges <= best.floor {
+                                if used == nil { break }
+                                continue
+                            }
+                            consider(id, pack.spelling(id), after: (index, model))
+                        }
+                    }
+                }
+            }
         }
-        return best.items.map { Candidate(word: word($0.item), score: $0.score, kind: .swipe) }
+        return best.items.map { Candidate(word: ($0.item.elision.map { elisions[$0].word } ?? "") + word($0.item.id), score: $0.score, kind: .swipe) }
     }
 }
