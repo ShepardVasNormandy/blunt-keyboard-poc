@@ -22,6 +22,8 @@ package struct Candidate: Equatable {
     var score: Double
     var kind: Kind
     var cost = 0.0
+    /// Which engine offered it, once answers from two languages are mixed.
+    var language: Language?
 }
 
 struct Decision: Equatable {
@@ -247,6 +249,14 @@ package final class Engine {
         if id < pack.count { return logProbability(unigram: pack.probability(id), follower: c.followers?[id], uses: uses[id], here: c.ownByID[id], c) }
         let word = taught[id - pack.count].word
         return logProbability(unigram: 1e-8, follower: nil, uses: memory.count(word), here: c.own[word]?.uses, c)
+    }
+
+    /// ln P(word | context) from the dictionary alone, so that what was just typed does not vouch for itself.
+    /// A word it learned counts as a rare one. nil for a word it does not know.
+    func dictionaryLogProbability(of word: String, _ c: Context) -> Double? {
+        guard let id = pack.id(of: word) else { return memory.knows(word) ? log(1e-8) : nil }
+        let unigram = pack.probability(id)
+        return log(c.followers == nil ? unigram : 0.75 * (c.followers?[id] ?? 0) + 0.25 * unigram)
     }
 
     private func logProbability(unigram: Double, follower: Double?, uses: Int?, here: Int?, _ c: Context) -> Double {

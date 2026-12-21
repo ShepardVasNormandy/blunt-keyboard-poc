@@ -53,6 +53,7 @@ final class KeyView: UIView {
             label.font = Theme.ui(min(15, h * 0.36), .regular)
             ink = t.muted
             accessibilityLabel = "space"
+            accessibilityValue = spec.label
         case .return:
             label.text = spec.label
             label.font = Theme.ui(min(16, h * 0.38))
@@ -63,7 +64,7 @@ final class KeyView: UIView {
             accessibilityLabel = spec.label
         case .language:
             label.text = spec.label
-            label.font = Theme.ui(min(15, h * 0.36), .medium)
+            label.font = Theme.ui(min(spec.label.count > 2 ? 12 : 15, h * 0.36), .medium)
             accessibilityLabel = spec.label
             accessibilityHint = "Switches language"
         case .shift:

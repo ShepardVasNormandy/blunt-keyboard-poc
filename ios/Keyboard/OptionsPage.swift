@@ -58,10 +58,10 @@ final class OptionsPage: PanelPage {
         ])
 
         heading("Keys")
-        let language = settings.language
+        let mode = settings.mode
         card([
-            row("Layout for \(language.name)", segments("option.layout", Layout.all.map { ($0.name, $0.id) }, settings.layout.id) { [weak self] v in
-                self?.set { $0.layouts[language] = v }
+            row("Layout for \(mode.name)", segments("option.layout", Layout.all.map { ($0.name, $0.id) }, settings.layout.id) { [weak self] v in
+                self?.set { $0.layouts[mode] = v }
             }, stacked: true),
             toggle("Number row", "numberRow", \.numberRow),
             toggle("Comma and full stop keys", "punctKeys", \.punctKeys),
@@ -117,23 +117,6 @@ final class OptionsPage: PanelPage {
         }, for: .valueChanged)
         styled { s.onTintColor = $0.accent }
         return row(title, s, detail: detail)
-    }
-
-    private func segments<V: Equatable>(_ id: String, _ items: [(String, V)], _ selected: V, _ pick: @escaping (V) -> Void) -> UISegmentedControl {
-        let c = UISegmentedControl(items: items.map(\.0))
-        c.selectedSegmentIndex = items.firstIndex { $0.1 == selected } ?? 0
-        c.accessibilityIdentifier = id
-        c.addAction(UIAction { [weak c] _ in
-            guard let c else { return }
-            pick(items[c.selectedSegmentIndex].1)
-        }, for: .valueChanged)
-        styled { t in
-            c.backgroundColor = t.ink.withAlphaComponent(0.07)
-            c.selectedSegmentTintColor = t.isDark ? UIColor(white: 1, alpha: 0.22) : .white
-            c.setTitleTextAttributes([.foregroundColor: t.muted, .font: Theme.ui(13, .medium)], for: .normal)
-            c.setTitleTextAttributes([.foregroundColor: t.ink, .font: Theme.ui(13, .semibold)], for: .selected)
-        }
-        return c
     }
 
     private func colourways() -> UIView {
