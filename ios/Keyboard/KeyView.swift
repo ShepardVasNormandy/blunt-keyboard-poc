@@ -54,7 +54,7 @@ final class KeyView: UIView {
             ink = t.muted
             accessibilityLabel = "space"
         case .return:
-            if spec.label == "return" { symbol = "return.left" } else { label.text = spec.label }
+            label.text = spec.label
             label.font = Theme.ui(min(16, h * 0.38))
             accessibilityLabel = spec.label
         case .layer:
