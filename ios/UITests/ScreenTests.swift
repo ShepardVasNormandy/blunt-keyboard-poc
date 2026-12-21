@@ -31,7 +31,11 @@ final class ScreenTests: XCTestCase {
         XCTAssertTrue(app.switches["option.numberRow"].waitForExistence(timeout: 5))
         shoot("options")
         let haptics = app.switches["option.haptics"]
-        for _ in 0..<4 where !haptics.isHittable { app.swipeUp(velocity: .slow) }
+        let memoryTab = app.buttons["tab.memory"].frame
+        let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: memoryTab.midX, dy: memoryTab.maxY + 200))
+        for _ in 0..<12 where !(haptics.isHittable && haptics.frame.maxY < memoryTab.maxY + 200) {
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -60)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
         shoot("options-haptics")
         app.buttons["tab.memory"].tap()
         XCTAssertTrue(app.buttons["memory.erase"].waitForExistence(timeout: 5))
