@@ -2,6 +2,7 @@
 //
 //   swift run -c release bench [en|fr] [golden.json]
 //   swift run -c release bench fr synthetic [trials]
+//   swift run -c release bench en+fr bilingual <english.txt> <french.tsv> [sentences]
 //
 // Startup and memory belong to the process, so run it several times rather than looping inside.
 import BluntCore
@@ -46,7 +47,7 @@ let ready = milliseconds { session = TypingSession(store: Fresh()) }
 let firstKey = milliseconds { _ = session.handle(.character("t")) }
 precondition(session.view.slots.contains { $0 != nil })
 let after = memory()
-print("\(session.settings.language.name): " + String(format: "ready %.1f ms, first key %.1f ms", ready, firstKey))
+print("\(session.settings.mode.name): " + String(format: "ready %.1f ms, first key %.1f ms", ready, firstKey))
 print(String(format: "after the first key: resident +%.1f MB, footprint +%.1f MB", after.resident - before.resident, after.footprint - before.footprint))
 
 var keys: [Double] = [], spaces: [Double] = []
@@ -59,7 +60,10 @@ for _ in 0..<5 {
 report("letter", keys)
 report("space", spaces)
 
-if CommandLine.arguments.dropFirst(2).first == "synthetic" {
+if CommandLine.arguments.dropFirst(2).first == "bilingual" {
+    let a = CommandLine.arguments
+    try bilingual(englishPath: a[3], frenchPath: a[4], count: a.count > 5 ? Int(a[5])! : 150)
+} else if CommandLine.arguments.dropFirst(2).first == "synthetic" {
     try frenchSwipes(trials: CommandLine.arguments.dropFirst(3).first.flatMap { Int($0) } ?? 2000)
 } else if let path = CommandLine.arguments.dropFirst(2).first {
     let file = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path))) as! [String: Any]
