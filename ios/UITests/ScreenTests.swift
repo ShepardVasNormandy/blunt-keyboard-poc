@@ -11,7 +11,10 @@ final class ScreenTests: XCTestCase {
         _ = try BluntKeyboard.open(in: "field.notes")
         shoot("keys")
 
-        BluntKeyboard.type("teh ")
+        BluntKeyboard.type("teh")
+        XCTAssertTrue(app.buttons["suggestion.1"].wait(for: \.isSelected, toEqual: true, timeout: 3))
+        shoot("primary")
+        key("space").tap()
         XCTAssertTrue(app.buttons["bar.undo"].waitForExistence(timeout: 3))
         shoot("message-undo")
 
