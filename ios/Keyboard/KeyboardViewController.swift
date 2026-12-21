@@ -22,6 +22,8 @@ final class KeyboardViewController: UIInputViewController {
     /// The session's last message, while it shows in the suggestion row.
     private var note: String?
     private var said = ""
+    /// Which memory the Memory panel shows in en+fr.
+    private var memoryLanguage = Language.en
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -144,7 +146,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func switchLanguage() {
-        send(.language(session.settings.language == .en ? .fr : .en))
+        send(.language(session.settings.mode.next))
         saveNow()
     }
 
@@ -178,7 +180,7 @@ final class KeyboardViewController: UIInputViewController {
         bar.show(v.slots, note: note, canUndo: v.canUndo, theme: theme)
         let (label, isAction) = returnKey
         let plan = KeyPlan(KeyPlan.Context(
-            layout: s.layout.id, language: s.language, layer: v.layer, numberRow: s.numberRow, punctKeys: s.punctKeys,
+            layout: s.layout.id, mode: s.mode, layer: v.layer, numberRow: s.numberRow, punctKeys: s.punctKeys,
             kind: hostTraits.kind, needsGlobe: needsInputModeSwitchKey, returnLabel: label, returnIsAction: isAction))
         keys.show(plan, theme: theme, shift: v.shift, options: KeysView.Options(swipe: s.swipe, popups: s.popups, trail: s.trail))
         let keyboard = barHeight.constant + KeysView.height(rows: plan.rows.count, keyHeight: theme.keyHeight)
@@ -225,9 +227,9 @@ final class KeyboardViewController: UIInputViewController {
         case .options:
             panel.show(tab, page: OptionsPage(settings: session.settings, theme: theme, hasFullAccess: hasFullAccess) { [weak self] in self?.changeSettings($0) })
         case .memory:
-            let page = MemoryPage(theme: theme) { [weak self] in self?.changeMemory($0) }
-            panel.show(tab, page: page)
-            page.show(session.memory, language: session.settings.language)
+            memoryLanguage = session.settings.mode.languages[0]
+            panel.show(tab, page: MemoryPage(theme: theme) { [weak self] in self?.changeMemory($0) })
+            showMemory()
         case .keys: break
         }
         redraw()
@@ -246,8 +248,11 @@ final class KeyboardViewController: UIInputViewController {
     private func changeMemory(_ change: MemoryPage.Change) {
         var note = ""
         switch change {
-        case .forgetWord(let w): session.forget(word: w)
-        case .forgetPair(let p): session.forget(pair: p)
+        case .language(let l):
+            memoryLanguage = l
+            return showMemory()
+        case .forgetWord(let w): session.forget(word: w, in: memoryLanguage)
+        case .forgetPair(let p): session.forget(pair: p, in: memoryLanguage)
         case .unblock(let w): session.unblock(w)
         case .removeShortcut(let k): session.setShortcut(k, to: nil)
         case .eraseAll:
@@ -259,8 +264,13 @@ final class KeyboardViewController: UIInputViewController {
             }
         }
         saveNow()
-        (panel?.page as? MemoryPage)?.show(session.memory, language: session.settings.language, note: note)
+        showMemory(note: note)
         redraw()
+    }
+
+    private func showMemory(note: String = "") {
+        (panel?.page as? MemoryPage)?.show(session.memory(of: memoryLanguage), language: memoryLanguage,
+                                           languages: session.settings.mode.languages, note: note)
     }
 
     private var returnKey: (String, Bool) {
@@ -285,7 +295,7 @@ final class KeyboardViewController: UIInputViewController {
         var actions: [Sheet.Action] = [.init(title: "Never suggest \u{201c}\(word)\u{201d}", id: "sheet.block") { [weak self] in
             self?.session.block(word)
         }]
-        if session.memory.learned.contains(where: { $0.word == word }) {
+        if session.settings.mode.languages.contains(where: { session.memory(of: $0).learned.contains { $0.word == word } }) {
             actions.append(.init(title: "Forget \u{201c}\(word)\u{201d}", id: "sheet.forget", destructive: true) { [weak self] in
                 self?.session.forget(word: word)
             })

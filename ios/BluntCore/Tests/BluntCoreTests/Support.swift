@@ -57,14 +57,14 @@ final class Typist {
     private let clock: Clock
 
     /// French uses the small pack in Fixtures unless `realPacks` is set.
-    init(_ language: Language = .en, lag: Int = 0, window: Int = 1000, store: MemoryStore = MemoryStore(), realPacks: Bool = false) {
+    init(_ mode: Mode = .en, lag: Int = 0, window: Int = 1000, store: MemoryStore = MemoryStore(), realPacks: Bool = false) {
         host = FakeHost(lag: lag, window: window)
         self.store = store
         let clock = Clock()
         self.clock = clock
         if store.files["settings"] == nil {
             var settings = Settings()
-            settings.language = language
+            settings.mode = mode
             store.files["settings"] = try! JSONEncoder().encode(settings)
         }
         session = TypingSession(store: store, loadPack: { $0 == .fr && !realPacks ? try frenchPack() : try .bundled($0) }, clock: { clock.now })

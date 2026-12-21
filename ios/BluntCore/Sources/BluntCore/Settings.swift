@@ -12,8 +12,8 @@ public struct Settings: Equatable, Sendable {
     }
     public enum Trail: String, Codable, CaseIterable, Sendable { case off, plain, rainbow, sparkly }
 
-    public var language = Language.en
-    public var layouts: [Language: Layout.ID] = [:]
+    public var mode = Mode.en
+    public var layouts: [Mode: Layout.ID] = [:]
     public var colourway = Colourway.system
     /// "#rrggbb", or empty for the colourway's own.
     public var accent = ""
@@ -32,12 +32,12 @@ public struct Settings: Equatable, Sendable {
 
     public init() {}
 
-    public var layout: Layout { Layout.of(layouts[language] ?? language.defaultLayout) }
+    public var layout: Layout { Layout.of(layouts[mode] ?? mode.defaultLayout) }
 }
 
 extension Settings: Codable {
     private enum Keys: String, CodingKey {
-        case language, layouts, colourway, accent, numberRow, punctKeys, popups, swipe, trail, haptics
+        case mode = "language", layouts, colourway, accent, numberRow, punctKeys, popups, swipe, trail, haptics
         case autocorrect, autoCap, properNouns, doubleSpace, learn
     }
 
@@ -50,10 +50,10 @@ extension Settings: Codable {
         }
         var named: [String: String] = [:]
         read(.layouts, &named)
-        for (language, layout) in named {
-            if let language = Language(rawValue: language), let layout = Layout.ID(rawValue: layout) { layouts[language] = layout }
+        for (mode, layout) in named {
+            if let mode = Mode(rawValue: mode), let layout = Layout.ID(rawValue: layout) { layouts[mode] = layout }
         }
-        read(.language, &language)
+        read(.mode, &mode)
         read(.colourway, &colourway)
         read(.accent, &accent)
         read(.numberRow, &numberRow)
@@ -71,7 +71,7 @@ extension Settings: Codable {
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: Keys.self)
-        try c.encode(language, forKey: .language)
+        try c.encode(mode, forKey: .mode)
         try c.encode(Dictionary(uniqueKeysWithValues: layouts.map { ($0.key.rawValue, $0.value.rawValue) }), forKey: .layouts)
         try c.encode(colourway, forKey: .colourway)
         try c.encode(accent, forKey: .accent)

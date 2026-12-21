@@ -41,7 +41,7 @@ enum RowItem: Equatable {
 struct KeyPlan: Equatable {
     struct Context: Equatable {
         var layout: Layout.ID
-        var language: Language
+        var mode: Mode
         var layer: ViewState.Layer
         var numberRow: Bool
         var punctKeys: Bool
@@ -82,7 +82,7 @@ struct KeyPlan: Equatable {
         var bottom: [RowItem] = [.key(KeySpec(action: .layer(c.layer == .letters ? .numbers : .letters), width: 1.29, style: .modifier,
                                               label: c.layer == .letters ? "123" : "ABC"))]
         if c.needsGlobe { bottom.append(.key(KeySpec(action: .globe, width: 1.29, style: .modifier))) }
-        bottom.append(.key(KeySpec(action: .language, width: 1.29, style: .modifier, label: c.language.rawValue.uppercased())))
+        bottom.append(.key(KeySpec(action: .language, width: 1.29, style: .modifier, label: c.mode.short)))
         var marks: (Character, Character)? = switch c.kind {
         case .email: ("@", ".")
         case .url: ("/", ".")
@@ -90,7 +90,7 @@ struct KeyPlan: Equatable {
         }
         if c.layer != .letters { marks = nil }
         if let marks { bottom += chars(String(marks.0)) }
-        bottom.append(.key(KeySpec(action: .space, width: nil, style: .space, label: c.language.name)))
+        bottom.append(.key(KeySpec(action: .space, width: nil, style: .space, label: c.mode.name)))
         if let marks { bottom += chars(String(marks.1)) }
         bottom.append(.key(KeySpec(action: .return, width: c.needsGlobe ? 2 : 2.78, style: c.returnIsAction ? .action : .modifier, label: c.returnLabel)))
         rows.append(bottom)

@@ -110,7 +110,7 @@ public final class LanguagePack {
         return .init(rebasing: followerPool[Int(r.followers)..<Int(r.followers) + Int(r.followerCount)])
     }
 
-    func id(of word: String) -> Int? {
+    package func id(of word: String) -> Int? {
         let wanted = Array(word.utf16)
         var low = 0, high = count
         while low < high {

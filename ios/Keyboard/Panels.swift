@@ -196,6 +196,23 @@ class PanelPage: UIScrollView {
         return row
     }
 
+    func segments<V: Equatable>(_ id: String, _ items: [(String, V)], _ selected: V, _ pick: @escaping (V) -> Void) -> UISegmentedControl {
+        let c = UISegmentedControl(items: items.map(\.0))
+        c.selectedSegmentIndex = items.firstIndex { $0.1 == selected } ?? 0
+        c.accessibilityIdentifier = id
+        c.addAction(UIAction { [weak c] _ in
+            guard let c else { return }
+            pick(items[c.selectedSegmentIndex].1)
+        }, for: .valueChanged)
+        styled { t in
+            c.backgroundColor = t.ink.withAlphaComponent(0.07)
+            c.selectedSegmentTintColor = t.isDark ? UIColor(white: 1, alpha: 0.22) : .white
+            c.setTitleTextAttributes([.foregroundColor: t.muted, .font: Theme.ui(13, .medium)], for: .normal)
+            c.setTitleTextAttributes([.foregroundColor: t.ink, .font: Theme.ui(13, .semibold)], for: .selected)
+        }
+        return c
+    }
+
     func button(_ title: String, id: String, danger: Bool = false, run: @escaping () -> Void) -> UIButton {
         let b = UIButton(type: .system)
         b.accessibilityIdentifier = id

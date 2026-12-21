@@ -3,12 +3,12 @@ import UIKit
 
 final class MemoryPage: PanelPage {
     enum Change {
-        case forgetWord(String), forgetPair(MemorySummary.Pair), unblock(String), removeShortcut(String), eraseAll
+        case language(Language), forgetWord(String), forgetPair(MemorySummary.Pair), unblock(String), removeShortcut(String), eraseAll
     }
 
     private let change: (Change) -> Void
     private var armedAt = Date.distantPast
-    private var shown: (MemorySummary, Language)?
+    private var shown: (MemorySummary, Language, [Language])?
 
     init(theme: Theme, change: @escaping (Change) -> Void) {
         self.change = change
@@ -17,10 +17,15 @@ final class MemoryPage: PanelPage {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    func show(_ m: MemorySummary, language: Language, note: String = "") {
-        shown = (m, language)
+    func show(_ m: MemorySummary, language: Language, languages: [Language], note: String = "") {
+        shown = (m, language, languages)
         let offset = contentOffset
         clear()
+        if languages.count > 1 {
+            stack.addArrangedSubview(segments("memory.language", languages.map { ($0.name, $0) }, language) { [weak self] in
+                self?.change(.language($0))
+            })
+        }
         hint("Everything Blunt has learned from you in \(language.name). It stays on this phone. Remove any of it.").font = Theme.ui(14)
         hint([count(m.learned.count, "learned", "learned"), count(m.pairCount, "pair", "pairs"), count(m.blocked.count, "blocked", "blocked"),
               count(m.shortcuts.count, "shortcut", "shortcuts")].joined(separator: " \u{b7} "), small: true)
@@ -82,7 +87,7 @@ final class MemoryPage: PanelPage {
     private func count(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \(n == 1 ? one : many)" }
 
     private func rerender() {
-        if let (m, language) = shown { show(m, language: language) }
+        if let (m, language, languages) = shown { show(m, language: language, languages: languages) }
     }
 
     private func list<T>(_ items: [T], empty: String, _ make: (T) -> UIView) {

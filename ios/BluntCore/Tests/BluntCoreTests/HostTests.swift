@@ -146,7 +146,7 @@ final class HostTests: XCTestCase {
     /// Whatever is typed, a host that lags and hides text must end up with the same text as one that does not.
     func testRandomTypingIsTheSameOnEveryHost() {
         var random = SeededGenerator(state: 7)
-        for language in [Language.en, .fr] {
+        for language in [Mode.en, .fr] {
             for round in 0..<5 {
                 let hosts = [(0, 10_000), (1, 10_000), (4, 8), (2, 3)].map { Typist(language, lag: $0.0, window: $0.1) }
                 var script = ""
