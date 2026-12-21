@@ -82,8 +82,8 @@ options, haptics, and screenshots of every screen and colourway.
     npm run serve          # http://localhost:8765, open it on a phone or in a narrow window
     npm run test:browser   # end-to-end taps and swipes in headless Chromium
 
-`test:browser` needs the server running in another terminal and Playwright installed
-(`npm i -D playwright && npx playwright install chromium`). The web page is English only.
+`test:browser` needs the server running in another terminal, and Playwright's browser installed once
+(`npm install && npx playwright install chromium`). The web page is English only.
 
 ## How the engine decides
 

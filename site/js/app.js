@@ -4,25 +4,18 @@ import { Engine, START } from './engine.js';
 import { Memory } from './memory.js';
 import { Keyboard } from './keyboard.js';
 import { COLOURWAYS } from './layouts.js';
-import { HostDoc } from './host.js';
 
 const $ = (id) => document.getElementById(id);
 const app = $('app');
 
-// Inside the iOS keyboard extension the page talks to Swift instead of owning a text field.
-const native = !!window.webkit?.messageHandlers?.blunt;
-const post = (message) => window.webkit.messageHandlers.blunt.postMessage(message);
-const boot = window.BLUNT_BOOT || {};
-let traits = {}; // what the host text field asks for: autocap, autocorrect, kind, returnKey, needsGlobe
-const ta = native ? new HostDoc(post) : $('draft');
+const ta = $('draft');
 const bar = $('bar');
 
 const STORE = { memory: 'blunt.memory.v1', settings: 'blunt.settings.v1', draft: 'blunt.draft.v1' };
 const load = (key) => {
-  try { return JSON.parse(native ? boot.store?.[key] ?? 'null' : localStorage.getItem(key)); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 };
 const save = (key, value) => {
-  if (native) return post({ type: 'save', key, value: JSON.stringify(value) });
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode: carry on without saving */ }
 };
 
@@ -43,10 +36,8 @@ const AUTOCORRECT_HINTS = {
 };
 const SEED_MEMORY = { shortcuts: { omw: 'on my way' } };
 
-// Address bars, e-mail fields and fields that switch correction off get a keyboard that keeps its hands off.
-const hostQuiet = () => native && (traits.autocorrect === false || traits.kind === 'email' || traits.kind === 'url');
-const autocorrectMode = () => (hostQuiet() ? 'off' : settings.autocorrect);
-const autoCapOn = () => settings.autoCap && !(native && (traits.autocap === 'none' || hostQuiet()));
+const autocorrectMode = () => settings.autocorrect;
+const autoCapOn = () => settings.autoCap;
 
 const WORD_TAIL = /[\p{L}\p{N}][\p{L}\p{N}'\u2019]*$/u;
 const norm = (s) => s.toLowerCase().replace(/[\u2019\u2018`]/g, "'");
@@ -132,7 +123,7 @@ function say(text, undo = null) {
 // ------------------------------------------------------------------ learning
 
 function learn(lower, prev, written) {
-  if (!settings.learn || hostQuiet() || !engine || !/\p{L}/u.test(lower) || lower.length > 30) return;
+  if (!settings.learn || !engine || !/\p{L}/u.test(lower) || lower.length > 30) return;
   const wasKnown = engine.isKnown(lower);
   // Capitals are learned only from the middle of a sentence, never from its first word,
   // and not from shouting.
@@ -171,7 +162,7 @@ function finishWord(w) {
     const d = engine.decide(raw, engine.context(prev), autocorrectMode());
     if (d.changed) {
       out = matchCase(raw, cased(d.word)); kind = 'auto'; why = d.why;
-    } else if (raw === lower && cased(lower) !== lower && !hostQuiet()) {
+    } else if (raw === lower && cased(lower) !== lower) {
       out = cased(lower); kind = 'case'; why = memory.form(lower) ? 'your spelling' : 'name';
     }
   }
@@ -213,7 +204,6 @@ function restoreLast() {
 // ------------------------------------------------------------------ key handlers
 
 function focusText() {
-  if (native) return;
   if (document.activeElement !== ta && state.view === 'write') ta.focus({ preventScroll: true });
 }
 
@@ -336,12 +326,6 @@ function updateShift() {
 }
 
 function onCaret(steps) {
-  if (native) { // the host moves its own caret and reports back
-    ta.move(steps);
-    state.last = null;
-    state.autoSpaceAt = -1;
-    return;
-  }
   const pos = Math.min(ta.value.length, Math.max(0, caret() + steps));
   ta.selectionStart = ta.selectionEnd = pos;
   state.last = null;
@@ -550,7 +534,6 @@ let draftTimer = 0;
 function changed() {
   updateShift();
   refresh();
-  if (native) return;
   if (ta.selectionStart === ta.value.length) ta.scrollTop = ta.scrollHeight;
   clearTimeout(draftTimer);
   draftTimer = setTimeout(() => save(STORE.draft, ta.value), 400);
@@ -599,7 +582,6 @@ function renderMemory() {
     input.setAttribute('aria-label', `Spelling of ${w}`);
     input.autocapitalize = 'off';
     input.spellcheck = false;
-    input.readOnly = native; // a keyboard cannot type into itself; edit spellings in the web version
     input.addEventListener('change', () => {
       const form = input.value.trim();
       if (!form) return renderMemory();
@@ -696,7 +678,6 @@ function applySettings() {
   app.style.setProperty('--legend', LEGENDS[settings.legend] || LEGENDS.system);
   kb.configure({
     layout: settings.layout, numberRow: settings.numberRow, punctKeys: settings.punctKeys, popups: settings.popups, swipe: settings.swipe, trail: settings.trail,
-    globe: native && !!traits.needsGlobe, enterLabel: (native && traits.returnKey) || 'return',
   });
 }
 
@@ -777,10 +758,8 @@ function showView(view) {
 async function start(hot = {}) {
   settings = { ...DEFAULTS, ...(load(STORE.settings) || {}), ...(hot.settings || {}) };
   memory = new Memory(hot.memory || load(STORE.memory) || SEED_MEMORY);
-  if (!native) {
-    ta.value = typeof hot.draft === 'string' ? hot.draft : load(STORE.draft) || '';
-    ta.selectionStart = ta.selectionEnd = ta.value.length;
-  }
+  ta.value = typeof hot.draft === 'string' ? hot.draft : load(STORE.draft) || '';
+  ta.selectionStart = ta.selectionEnd = ta.value.length;
 
   let memTimer = 0;
   memory.onChange = () => {
@@ -793,7 +772,6 @@ async function start(hot = {}) {
   kb = new Keyboard($('kb'), {
     char: onChar, space: onSpace, enter: onEnter, backspace: onBackspace, backspaceWord: onBackspaceWord,
     shift: onShift, swipe: onSwipe, swipeProgress: onSwipeProgress, caret: onCaret,
-    globe: () => post({ type: 'globe' }),
     layout: (centers) => { if (engine) engine.setLayout(centers); },
   });
   wireOptions();
@@ -809,7 +787,6 @@ async function start(hot = {}) {
 
   showView(['write', 'memory', 'options'].includes(hot.view) ? hot.view : 'write');
   updateShift();
-  if (native) startHost();
   window.claude?.hot?.snapshot?.(() => ({ settings, memory: memory.toJSON(), draft: ta.value, view: state.view }));
 
   try {
@@ -818,59 +795,13 @@ async function start(hot = {}) {
     const records = await res.json();
     engine = new Engine(records, memory);
     engine.setLayout(kb.centers);
-    say(native ? '' : `${engine.n.toLocaleString('en')} words loaded. What the keyboard does to your text shows up here.`);
+    say(`${engine.n.toLocaleString('en')} words loaded. What the keyboard does to your text shows up here.`);
     refresh();
     if (state.view === 'memory') renderMemory();
   } catch (err) {
     say('The dictionary did not load, so there are no suggestions. Reload the page to try again.');
     console.error(err);
   }
-}
-
-// ------------------------------------------------------------------ inside the iOS keyboard extension
-
-function startHost() {
-  document.documentElement.classList.add('ios-host');
-  $('tab-write').textContent = 'Keys';
-  $('tape-menu').hidden = false;
-  $('tape-menu').addEventListener('click', () => showView('options'));
-
-  window.bluntHost = {
-    // Swift calls this whenever the host app's text, caret or field type changes.
-    sync(p) {
-      const result = ta.sync(p);
-      if (p.traits && JSON.stringify(p.traits) !== JSON.stringify(traits)) {
-        const wasNumber = traits.kind === 'number';
-        traits = p.traits;
-        applySettings();
-        if (traits.kind === 'number' && !wasNumber) kb.setLayer('numbers');
-      }
-      if (result === 'stale') return;
-      if (typeof result === 'number') {
-        // the host showed more of the text than we had: saved positions move along with it
-        if (state.last) { state.last.from += result; state.last.start += result; state.last.caret += result; }
-        if (state.skip) state.skip.start += result;
-        if (state.autoSpaceAt >= 0) state.autoSpaceAt += result;
-        if (state.shiftQuietAt >= 0) state.shiftQuietAt += result;
-      } else if (result === 'external') {
-        state.last = null;
-        state.skip = null;
-        state.autoSpaceAt = -1;
-      }
-      updateShift();
-      refresh();
-    },
-  };
-
-  // The extension's view is as tall as the page says it is.
-  let lastHeight = 0;
-  const report = () => {
-    const h = Math.ceil(app.getBoundingClientRect().height);
-    if (h && h !== lastHeight) { lastHeight = h; post({ type: 'height', value: h }); }
-  };
-  new ResizeObserver(report).observe(app);
-  report();
-  post({ type: 'ready' });
 }
 
 if (window.claude?.hot?.ready) window.claude.hot.ready((data) => start(data || {}));
