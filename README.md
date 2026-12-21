@@ -11,8 +11,13 @@ in `site/` as the reference for the typing engine.
 - Tap typing with careful autocorrect: one delete takes a correction back.
 - Swipe typing, with a plain, rainbow or sparkly trail.
 - Next-word suggestions, ranked from the words you have typed before.
-- English (QWERTY) and French (AZERTY), one at a time, switched with the language key. French knows its
-  accents (ete → été), its elisions (cest → c'est, swiped in one stroke) and the space before ? ! : ;
+- English (QWERTY), French (AZERTY), or both at once in EN+FR mode, switched with the language key.
+  French knows its accents (ete → été), its elisions (cest → c'est, swiped in one stroke) and the space
+  before ? ! : ;
+- EN+FR follows a sentence that changes language half way: it weighs each language's suggestions by how
+  French the last few words look, applies the rules of whichever language a word is in, never corrects
+  a word that is real in either, and learns each word in the language it was typed in. Each mode has its
+  own layout; EN+FR starts on QWERTY.
 - A Memory panel that shows what it has learned and lets you remove any of it, block a word or add a shortcut.
 - Three colourways, System, Carbon and Laser, each with a light and a dark version that follow the phone.
 - Subtle haptics: a tap on each key, light ticks over the keys a swipe crosses, and a firmer one when the
@@ -55,6 +60,8 @@ It does nothing when the phone is out of reach, and logs to `~/Library/Logs/blun
     cd ios/BluntCore && swift test   # engine, French rules, typing session, saving; parity with the JS engine
     ios/test.sh                      # builds the app, turns the keyboard on in its own simulator, runs the UI tests
     ios/test.sh --erase              # the same on a factory-fresh simulator
+    cd ios/BluntCore && swift run -c release bench en+fr bilingual <english.txt> <fra_sentences.tsv>
+                                     # EN+FR against EN and FR on English, French and mixed sentences
     npm test                         # the JS engine's checks and synthetic swipe benchmark
 
 The UI tests drive the real keyboard in the simulator: taps, swipes, corrections, French accents,
@@ -63,7 +70,7 @@ options, haptics, and screenshots of every screen and colourway.
 ## Layout
 
     ios/BluntCore/                 Swift package, Foundation only: language packs, engine, memory, typing session
-    ios/BluntCore/Sources/bench    swipe benchmark for the Swift engine
+    ios/BluntCore/Sources/bench    speed, memory and swipe benchmarks, and EN+FR against EN and FR on real sentences
     ios/Keyboard/                  the keyboard extension: keys, suggestion row, trails, haptics, Options and Memory
     ios/App/                       the app: setup steps and a page to try the keyboard
     ios/UITests/                   UI tests and screenshots
@@ -96,6 +103,11 @@ Everything is scored in natural-log probability and added up.
   replaces a non-word, one small slip away, with a clear lead over the runner-up.
 - Swipe: each candidate word is a polyline through its key centres. Gesture and polyline are
   resampled to 40 points; the score is the language model minus 9 x the mean squared distance.
+- EN+FR: each word before the caret adds how much likelier it is in French than in English, at most
+  3 nats, to a running total that keeps 70% of itself per word and stays within ±4.5. That total is
+  the log-odds the text is French. Both engines answer, each answer gains the log of its language's
+  share, and a word both offer counts once with both chances added. The total reads the dictionaries
+  only, never what was learned, so a word does not vouch for itself.
 - Nothing is filtered. Swear words are ordinary words. A person can block any word they like.
 
 ## Rebuilding the language pack
@@ -134,4 +146,7 @@ The French build also reads `site/data/en.json`, so rebuild French after changin
 - A few French elisions still lose to a plain word without context: m'a → ma, l'a → la, t'es → très.
 - The English word pairs come partly from the Cornell Movie-Dialogs Corpus, which is research-use data.
   Replace it before this is more than a personal keyboard.
+- EN+FR runs both engines on every key, so a tap costs about twice what it does in one language.
+- EN+FR's English benchmark sentences are this repository's own prose and macOS interface text, and
+  its mixed sentences are halves of real sentences joined together, not text people wrote that way.
 - No emoji key and no key sounds.
