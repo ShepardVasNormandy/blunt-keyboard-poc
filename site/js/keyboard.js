@@ -17,11 +17,11 @@ const isLetter = (ch) => /^[a-z]$/.test(ch);
 
 export class Keyboard {
   // on: { char(ch), space(), backspace(), backspaceWord(), enter(), shift(), swipe(points),
-  //       swipeProgress(points), caret(steps), layout(centers), globe() }
+  //       swipeProgress(points), caret(steps), layout(centers) }
   constructor(root, on) {
     this.root = root;
     this.on = on;
-    this.opts = { layout: 'qwerty', numberRow: false, punctKeys: true, popups: true, swipe: true, trail: true, globe: false, enterLabel: 'return' };
+    this.opts = { layout: 'qwerty', numberRow: false, punctKeys: true, popups: true, swipe: true, trail: true };
     this.shift = 'off';   // off | once | lock
     this.layer = 'letters'; // letters | numbers | symbols
     this.keys = [];
@@ -109,11 +109,10 @@ export class Keyboard {
     const r4 = row();
     r4.classList.add('kb-row-bottom');
     add(r4, 'layer', this.layer === 'letters' ? '123' : 'ABC', this.layer === 'letters' ? 'numbers' : 'letters', 'key-small key-layer');
-    if (this.opts.globe) add(r4, 'globe', '', null, 'key-small key-globe').setAttribute('aria-label', 'Next keyboard');
     if (this.opts.punctKeys) add(r4, 'char', ',', ',');
     add(r4, 'space', 'space', null, 'key-space');
     if (this.opts.punctKeys) add(r4, 'char', '.', '.');
-    add(r4, 'enter', this.opts.enterLabel || 'return', null, 'key-small key-enter');
+    add(r4, 'enter', 'return', null, 'key-small key-enter');
     this.measure();
   }
 
@@ -190,9 +189,6 @@ export class Keyboard {
     } else if (key.type === 'shift') {
       st.mode = 'done';
       this.on.shift();
-    } else if (key.type === 'globe') {
-      st.mode = 'done';
-      this.on.globe?.();
     } else if (key.type === 'layer') {
       st.mode = 'done';
       this.active.delete(e.pointerId);

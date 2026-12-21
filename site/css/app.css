@@ -313,7 +313,7 @@ main { flex: 1 1 0; min-height: 0; display: flex; }
 }
 #tape-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #tape-text b { color: var(--ink); font-weight: 500; }
-#tape-undo, #tape-menu {
+#tape-undo {
   border: 0;
   background: none;
   color: var(--accent);
@@ -411,8 +411,6 @@ main { flex: 1 1 0; min-height: 0; display: flex; }
 
 /* drawn icons, so they take the legend colour */
 .key-shift span, .key-back span { width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
-.key-globe span { width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
-.key-globe { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'/%3E%3C/svg%3E"); }
 .key-shift { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 3.5 12.5h4.5V20h8v-7.5h4.5z'/%3E%3C/svg%3E"); }
 .key-back { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M8.5 5H21v14H8.5L2.5 12z'/%3E%3Cpath d='m11.5 9.5 5 5m0-5-5 5'/%3E%3C/svg%3E"); }
 #kb[data-shift="once"] .key-shift, #kb[data-shift="lock"] .key-shift { background: var(--kb-key); color: var(--kb-ink); }
@@ -470,26 +468,4 @@ main { flex: 1 1 0; min-height: 0; display: flex; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
-}
-
-/* ------------------------------------------------------------------ inside the iOS keyboard extension
-   The page is the keyboard: no header, no text area, and its height is whatever the keys need.
-   Memory and Options open in place of the keys. */
-.ios-host, .ios-host body { height: auto; background: transparent; touch-action: manipulation; }
-.ios-host body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.ios-host #app { height: auto; max-width: none; border: 0; background: var(--kb-board); }
-.ios-host #app[data-view="write"] .top, .ios-host #app[data-view="write"] main { display: none; }
-.ios-host #app:not([data-view="write"]) #dock { display: none; }
-.ios-host .top { background: var(--surface); padding: 6px 12px; }
-.ios-host .brand, .ios-host claude-share { display: none; }
-.ios-host .tabs { flex: 1; }
-.ios-host .tabs button { flex: 1; }
-.ios-host main { height: 286px; background: var(--surface); }
-.ios-host .needs-typing { display: none; }
-.ios-host #tape { background: var(--kb-board); border-top: 0; color: var(--kb-ink); min-height: 26px; padding: 3px 12px 0; opacity: 0.8; }
-.ios-host #tape-undo, .ios-host #tape-menu { color: var(--kb-ink); }
-@media (min-width: 600px) {
-  /* landscape phones: shorter keys so the text stays visible */
-  .ios-host #app { --key-h: 32px !important; }
-  .ios-host main { height: 200px; }
 }

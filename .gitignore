@@ -4,3 +4,5 @@ node_modules/
 xcuserdata/
 DerivedData/
 build/
+!ios/Blunt.xcodeproj/
+ios/Config/Local.xcconfig

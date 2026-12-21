@@ -1,6 +1,6 @@
 # Blunt keyboard PoC
 
-Read `HANDOFF.md` before doing anything: it says where the work stands and which decisions are still open.
+`README.md` says what the keyboard does, how to test it and how to install it on a phone.
 
 ## Working rules (from the owner)
 
@@ -10,6 +10,9 @@ Read `HANDOFF.md` before doing anything: it says where the work stands and which
 
 ## Commands
 
+- `cd ios/BluntCore && swift test` — Swift engine, French rules, typing session and JS parity
+- `ios/test.sh` (`--erase` for a fresh simulator) — UI tests of the real keyboard in a simulator
+- `ios/reinstall.sh --force` — rebuild the `phone` branch and install it on the owner's iPhone
 - `npm run serve` — serve `site/` on http://localhost:8765
 - `npm test` — engine checks and synthetic swipe benchmark (`-- --quick` for a short run)
 - `npm run test:browser` — end-to-end taps and swipes; needs the server running and Playwright installed

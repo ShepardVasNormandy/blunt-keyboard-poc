@@ -41,7 +41,7 @@ Three things to try:
       <h2>Words it learned</h2>
       <p class="hint">Not in the dictionary. A word is learned when you keep it after a correction, pick it in quotes, or type it twice.</p>
       <ul class="list" id="mem-words"></ul>
-      <form class="add needs-typing" id="add-word-form">
+      <form class="add" id="add-word-form">
         <input id="add-word" type="text" placeholder="Add a word, with its capitals" aria-label="Word to add" autocapitalize="off" autocomplete="off" spellcheck="false">
         <button type="submit">Add</button>
       </form>
@@ -57,7 +57,7 @@ Three things to try:
       <h2>Never suggest</h2>
       <p class="hint">Hold a suggestion to send it here. Blocked words are never suggested, swiped or corrected to.</p>
       <ul class="list" id="mem-blocked"></ul>
-      <form class="add needs-typing" id="add-block-form">
+      <form class="add" id="add-block-form">
         <input id="add-block" type="text" placeholder="Block a word" aria-label="Word to block" autocapitalize="off" autocomplete="off" spellcheck="false">
         <button type="submit">Block</button>
       </form>
@@ -65,7 +65,7 @@ Three things to try:
       <h2>Shortcuts</h2>
       <p class="hint">Type the short form, press space, get the long one.</p>
       <ul class="list" id="mem-shortcuts"></ul>
-      <form class="add add-two needs-typing" id="add-shortcut-form">
+      <form class="add add-two" id="add-shortcut-form">
         <input id="add-shortcut-key" type="text" placeholder="omw" aria-label="Short form" autocapitalize="off" autocomplete="off" spellcheck="false">
         <input id="add-shortcut-text" type="text" placeholder="on my way" aria-label="Expands to" autocomplete="off">
         <button type="submit">Add</button>
@@ -73,10 +73,10 @@ Three things to try:
 
       <h2>Move or erase</h2>
       <div class="actions">
-        <button type="button" id="mem-copy" class="needs-typing">Copy memory as JSON</button>
+        <button type="button" id="mem-copy">Copy memory as JSON</button>
         <button type="button" id="mem-wipe" class="danger">Erase all memory</button>
       </div>
-      <form class="import needs-typing" id="mem-import-form">
+      <form class="import" id="mem-import-form">
         <textarea id="mem-import" rows="3" placeholder="Paste a memory JSON here to load it" aria-label="Memory JSON to import" spellcheck="false"></textarea>
         <button type="submit">Load pasted memory</button>
       </form>
@@ -135,7 +135,6 @@ Three things to try:
     <div id="tape" role="status" aria-live="polite">
       <span id="tape-text">Loading the dictionary…</span>
       <button type="button" id="tape-undo" hidden>Undo</button>
-      <button type="button" id="tape-menu" hidden aria-label="Options and memory">Options</button>
     </div>
     <div id="bar" aria-label="Suggestions"></div>
     <div id="kb" aria-label="Keyboard"></div>
