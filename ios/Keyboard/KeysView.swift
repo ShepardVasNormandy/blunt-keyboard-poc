@@ -168,6 +168,7 @@ final class KeysView: UIView {
         var repeats = 0
         var timer: Timer?
         var lastProgress: CFTimeInterval = 0
+        var hoverKey: Int?
         var caretX: CGFloat = 0
         var choices: [Character] = []
         var choice: Character?
@@ -259,6 +260,10 @@ final class KeysView: UIView {
                     press.points.append(q)
                     trail?.add(q)
                 }
+                if let now = keyIndex(at: p), now != press.hoverKey, case .character = keys[now].spec.action {
+                    press.hoverKey = now
+                    haptics?.play(.hover)
+                }
                 let now = CACurrentMediaTime()
                 if now - press.lastProgress > 0.11, press.points.count > 6 {
                     press.lastProgress = now
@@ -343,6 +348,7 @@ final class KeysView: UIView {
     private func beginSwipe(_ press: Press) {
         press.mode = .swipe
         press.timer?.invalidate()
+        press.hoverKey = press.key
         keys[press.key].isDown = false
         balloon.isHidden = true
         trail?.clear()

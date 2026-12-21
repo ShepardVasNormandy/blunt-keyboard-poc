@@ -140,7 +140,7 @@ final class KeyboardTests: XCTestCase {
         felt("tap:noFullAccess")
         key("letters").tap()
         try BluntKeyboard.swipe("hello")
-        felt("tap:noFullAccess word:noFullAccess")
+        felt("hover:noFullAccess word:noFullAccess")
 
         app.buttons["bar.options"].tap()
         XCTAssertTrue(app.staticTexts["option.haptics.detail"].waitForExistence(timeout: 5))
@@ -158,6 +158,8 @@ final class KeyboardTests: XCTestCase {
         felt("tap:yes")
         key("delete").tap()
         felt("firm:yes")
+        try BluntKeyboard.swipe("hello")
+        felt("hover:yes word:yes")
         app.buttons["bar.options"].tap()
         XCTAssertTrue(app.staticTexts["option.haptics.detail"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["option.haptics.detail"].label.contains("Allow Full Access"))

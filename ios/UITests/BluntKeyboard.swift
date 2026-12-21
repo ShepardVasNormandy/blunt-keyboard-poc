@@ -122,13 +122,14 @@ enum BluntKeyboard {
         try tap(settings.staticTexts["Blunt"].firstMatch, in: settings)
         let toggle = settings.switches["Allow Full Access"]
         guard toggle.waitForExistence(timeout: 10) else { throw SetupError("No Full Access switch\n\(settings.debugDescription)") }
-        if (toggle.value as? String == "1") != on {
+        let switched = { XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", on ? "1" : "0"), object: toggle)], timeout: 3) == .completed }
+        for _ in 0..<3 where (toggle.value as? String == "1") != on {
             toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
             let allow = settings.alerts.buttons["Allow"]
             if on, allow.waitForExistence(timeout: 5) { allow.tap() }
+            _ = switched()
         }
-        let switched = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", on ? "1" : "0"), object: toggle)
-        guard XCTWaiter().wait(for: [switched], timeout: 5) == .completed else {
+        guard switched() else {
             throw SetupError("Full Access did not switch \(on ? "on" : "off")\n\(settings.debugDescription)")
         }
         settings.terminate()

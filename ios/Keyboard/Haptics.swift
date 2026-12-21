@@ -6,8 +6,10 @@ enum Feel: String {
     case tap
     /// Delete, space and return: a touch firmer.
     case firm
-    /// A swiped word landing. Nothing plays while the finger moves.
+    /// A swiped word landing.
     case word
+    /// The finger crossing onto another letter mid-swipe: the lightest of all.
+    case hover
 }
 
 enum Played: String { case yes, off, noFullAccess }
@@ -25,31 +27,29 @@ extension KeyAction {
     }
 }
 
-/// Subtle taps through the Taptic Engine, which iOS lets a keyboard use only with Full Access.
+/// Taps through the Taptic Engine. iOS keeps it silent for a keyboard without Full Access, so this plays regardless
+/// and only reports whether it could be felt.
 @MainActor final class Taptic: Haptics {
     var isOn = true
     var hasFullAccess = false
-    private unowned let view: UIView
-    private lazy var soft = UIImpactFeedbackGenerator(style: .soft, view: view)
-    private lazy var light = UIImpactFeedbackGenerator(style: .light, view: view)
-
-    init(view: UIView) { self.view = view }
+    private lazy var light = UIImpactFeedbackGenerator(style: .light)
+    private lazy var medium = UIImpactFeedbackGenerator(style: .medium)
 
     func prepare() {
-        guard isOn, hasFullAccess else { return }
-        soft.prepare()
+        guard isOn else { return }
         light.prepare()
+        medium.prepare()
     }
 
     func play(_ feel: Feel) -> Played {
         guard isOn else { return .off }
-        guard hasFullAccess else { return .noFullAccess }
         switch feel {
-        case .tap: soft.impactOccurred(intensity: 0.5)
-        case .firm: light.impactOccurred(intensity: 0.55)
-        case .word: soft.impactOccurred(intensity: 0.75)
+        case .tap: light.impactOccurred(intensity: 0.85)
+        case .firm: medium.impactOccurred(intensity: 0.75)
+        case .word: medium.impactOccurred(intensity: 1.0)
+        case .hover: light.impactOccurred(intensity: 0.5)
         }
-        return .yes
+        return hasFullAccess ? .yes : .noFullAccess
     }
 }
 

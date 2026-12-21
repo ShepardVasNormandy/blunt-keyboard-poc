@@ -12,7 +12,7 @@ final class KeyboardViewController: UIInputViewController {
     private var panel: PanelView?
     private lazy var height = view.heightAnchor.constraint(equalToConstant: 290)
     private lazy var barHeight = bar.heightAnchor.constraint(equalToConstant: SuggestionBar.height(compact: false))
-    private lazy var taptic = Taptic(view: view)
+    private let taptic = Taptic()
     #if DEBUG
     private lazy var haptics: Haptics = HapticsProbe(taptic, in: view)
     #else
