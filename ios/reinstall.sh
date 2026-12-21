@@ -5,7 +5,7 @@
 #
 #   ios/reinstall.sh                 check, and reinstall if needed
 #   ios/reinstall.sh --force         reinstall now
-#   ios/reinstall.sh --install-agent run the check every two hours through launchd
+#   ios/reinstall.sh --install-agent run the check once a day through launchd
 #   ios/reinstall.sh --remove-agent  stop running it
 #
 # The phone's UDID is read from BLUNT_DEVICE in ios/Config/Local.xcconfig, which git ignores.
@@ -35,7 +35,7 @@ case "${1:-}" in
 <dict>
     <key>Label</key><string>$LABEL</string>
     <key>ProgramArguments</key><array><string>/bin/bash</string><string>$REPO/ios/reinstall.sh</string></array>
-    <key>StartInterval</key><integer>7200</integer>
+    <key>StartInterval</key><integer>86400</integer>
     <key>RunAtLoad</key><true/>
     <key>StandardOutPath</key><string>/dev/null</string>
     <key>StandardErrorPath</key><string>$LOG</string>
