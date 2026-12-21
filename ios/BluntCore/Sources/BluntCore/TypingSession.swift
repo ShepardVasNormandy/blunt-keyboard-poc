@@ -251,8 +251,7 @@ public final class TypingSession {
         if s.allSatisfy(\.isWhitespace) || s.endsLine { return .sentenceStart }
         let (elision, rest) = mix.splitElisions(s.trailingWord)
         if let elision, rest.isEmpty { return .word(elision) }
-        let closing = mix.closingMarks
-        let t = s.dropTrailing { $0.isWhitespace || closing.contains($0) }
+        let t = s.dropTrailing { $0.isWhitespace || mix.closingMarks.contains($0) }
         guard let end = t.last, !end.endsSentence else { return .sentenceStart }
         let clause = t.dropTrailing { ",;:-\u{2013}\u{2014}".contains($0) }
         let compound = normalise(String(clause.trailing { $0.isWordCharacter || $0.isApostrophe || $0 == "-" }))
@@ -265,8 +264,7 @@ public final class TypingSession {
         let b = text.before
         if b.allSatisfy(\.isWhitespace) || b[...].endsLine { return true }
         let t = b[...].dropTrailing { $0 == " " || $0 == "\t" }
-        let closing = mix.closingMarks
-        return t.endIndex < b.endIndex && t.dropTrailing { closing.contains($0) }.last?.endsSentence == true
+        return t.endIndex < b.endIndex && t.dropTrailing { mix.closingMarks.contains($0) }.last?.endsSentence == true
     }
 
     // MARK: which language

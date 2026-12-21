@@ -16,11 +16,20 @@ enum BluntKeyboard {
             }
         }
         let field = field(fieldID)
-        if key("language").label != "EN" {
-            key("language").tap()
-            guard key("language").wait(for: \.label, toEqual: "EN", timeout: 5) else { throw SetupError("Blunt did not switch to English") }
-        }
+        try switchLanguage(to: "EN")
         return field
+    }
+
+    /// Taps the language key, which goes round EN, FR and EN+FR, until it shows `label`.
+    static func switchLanguage(to label: String) throws {
+        let next = ["EN": "FR", "FR": "EN+FR", "EN+FR": "EN"]
+        for _ in 0..<3 {
+            let now = key("language").label
+            guard now != label, let after = next[now] else { break }
+            key("language").tap()
+            guard key("language").wait(for: \.label, toEqual: after, timeout: 5) else { break }
+        }
+        guard key("language").label == label else { throw SetupError("Blunt did not switch to \(label)") }
     }
 
     static func key(_ name: String) -> XCUIElement {

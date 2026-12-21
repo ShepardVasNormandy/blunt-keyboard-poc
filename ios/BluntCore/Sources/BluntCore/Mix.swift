@@ -6,11 +6,15 @@ import Foundation
 final class Mix {
     let mode: Mode
     let engines: [Engine]
+    let closingMarks: Set<Character>
+    let elisions: Set<String>
 
     init(_ mode: Mode, engines: [Engine]) {
         precondition(engines.map(\.pack.language) == mode.languages)
         self.mode = mode
         self.engines = engines
+        closingMarks = engines.reduce(into: []) { $0.formUnion($1.rules.closingMarks) }
+        elisions = engines.reduce(into: []) { $0.formUnion($1.rules.elisions) }
     }
 
     /// The language of a one-language mode.
@@ -111,14 +115,11 @@ final class Mix {
     func inDictionary(_ word: String) -> Bool { engines.contains { $0.inDictionary(word) } }
     func isKnown(_ word: String) -> Bool { engines.contains { $0.isKnown(word) } }
 
-    /// An English word with an apostrophe stays whole: don't is not d' and on't.
+    /// A word English knows whole keeps its apostrophe: c'mon is not c' and mon.
     func splitElisions(_ word: String) -> (elision: String?, rest: String) {
         if only == nil, engine(.en).isKnown(normalise(word)) { return (nil, word) }
         return engine(only ?? .fr).splitElisions(word)
     }
-
-    var closingMarks: Set<Character> { engines.reduce(into: []) { $0.formUnion($1.rules.closingMarks) } }
-    var elisions: Set<String> { engines.reduce(into: []) { $0.formUnion($1.rules.elisions) } }
 
     // MARK: answers
 

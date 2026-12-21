@@ -66,8 +66,43 @@ final class KeyboardTests: XCTestCase {
         XCTAssertTrue(key("q").frame.minX < key("s").frame.minX && key("q").frame.minY > key("a").frame.minY, "French is not AZERTY")
         BluntKeyboard.type("ete ")
         expect(field, toRead: "\u{c9}t\u{e9} ")
-        key("language").tap()
-        XCTAssertTrue(key("language").wait(for: \.label, toEqual: "EN", timeout: 5))
+        try BluntKeyboard.switchLanguage(to: "EN")
+    }
+
+    func testTheLanguageKeyGoesRoundEnglishFrenchAndBoth() throws {
+        _ = try BluntKeyboard.open(in: "field.normal")
+        for (label, name) in [("FR", "Fran\u{e7}ais"), ("EN+FR", "English \u{b7} Fran\u{e7}ais"), ("EN", "English")] {
+            key("language").tap()
+            XCTAssertTrue(key("language").wait(for: \.label, toEqual: label, timeout: 5))
+            XCTAssertEqual(key("space").value as? String, name)
+        }
+        try BluntKeyboard.switchLanguage(to: "EN+FR")
+        let q = key("q").frame, w = key("w").frame, a = key("a").frame
+        XCTAssertTrue(q.maxX <= w.minX + 1 && abs(q.midY - w.midY) < 1 && q.maxY <= a.minY + 1, "en+fr is not QWERTY")
+        try BluntKeyboard.switchLanguage(to: "EN")
+    }
+
+    /// One sentence that starts in French and ends in English: each half gets its own language's rules,
+    /// and what was typed is learned in the language it was typed in.
+    func testEnFrFollowsASentenceThatSwitchesLanguage() throws {
+        let field = try BluntKeyboard.open(in: "field.normal")
+        try BluntKeyboard.switchLanguage(to: "EN+FR")
+        BluntKeyboard.type("je pense que cest vrai but i dont know ")
+        expect(field, toRead: "Je pense que c'est vrai but I don't know ")
+
+        app.buttons["bar.options"].tap()
+        XCTAssertTrue(app.buttons["tab.memory"].waitForExistence(timeout: 5))
+        app.buttons["tab.memory"].tap()
+        let picker = app.segmentedControls["memory.language"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["memory.usage.know"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["memory.usage.pense"].exists)
+        picker.buttons["Fran\u{e7}ais"].tap()
+        XCTAssertTrue(app.buttons["memory.usage.pense"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["memory.usage.know"].exists)
+        app.buttons["tab.keys"].tap()
+        XCTAssertTrue(key("a").waitForExistence(timeout: 5))
+        try BluntKeyboard.switchLanguage(to: "EN")
     }
 
     func testHoldingALetterOffersItsAccents() throws {

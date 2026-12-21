@@ -57,8 +57,9 @@ final class ScreenTests: XCTestCase {
             key("language").tap()
             XCTAssertTrue(key("language").wait(for: \.label, toEqual: "FR", timeout: 5))
             shoot("\(colourway)-french")
-            key("language").tap()
-            XCTAssertTrue(key("language").wait(for: \.label, toEqual: "EN", timeout: 5))
+            try BluntKeyboard.switchLanguage(to: "EN+FR")
+            shoot("\(colourway)-bilingual")
+            try BluntKeyboard.switchLanguage(to: "EN")
             for field in ["email", "url"] {
                 BluntKeyboard.focus("field.\(field)")
                 shoot("\(colourway)-\(field)")

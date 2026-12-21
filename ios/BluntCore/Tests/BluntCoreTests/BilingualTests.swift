@@ -45,6 +45,18 @@ final class BilingualTests: XCTestCase {
         }
     }
 
+    /// a, on, son, est and pour are French and English: they take the language of the words around them.
+    func testWordsInBothLanguagesFollowTheirSentence() {
+        let t = typist()
+        t.type("je crois que son chien est la pour on a dit ")
+        XCTAssertEqual(t.session.memory(of: .en).usage, [])
+        XCTAssertTrue(Set(t.session.memory(of: .fr).usage.map(\.word)).isSuperset(of: ["son", "est", "pour", "on", "a"]))
+        t.clear()
+        t.type("my son is on a plan for me ")
+        XCTAssertFalse(t.session.memory(of: .fr).pairs.contains { $0.previous == "my" || $0.previous == "is" })
+        XCTAssertTrue(Set(t.session.memory(of: .en).usage.map(\.word)).isSuperset(of: ["son", "on", "a", "for"]))
+    }
+
     func testWithNothingToGoOnItCountsAsEnglishUnlessTheWordSaysOtherwise() {
         let t = typist()
         t.type("i ")
