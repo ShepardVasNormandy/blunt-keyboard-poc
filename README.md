@@ -1,33 +1,89 @@
-# Blunt keyboard PoC
+# Blunt keyboard
 
-> Picking this up? Read `HANDOFF.md` first.
+A swipe-and-tap keyboard for iPhone, in English and French, written in Swift. It learns your words,
+corrects carefully, and keeps everything on the phone. It started as a web prototype, which is still
+in `site/` as the reference for the typing engine.
 
-A phone keyboard prototype that runs in a browser: tap typing, swipe typing, next-word
-prediction, careful autocorrect, an editable learning memory and visual options. English only.
+<p align="center"><img src="docs/images/swipe.png" width="420" alt="Swiping “keyboard”, with the trail over the keys and three readings of the swipe above them"></p>
 
-## Run it
+## What it does
 
-    npm run serve          # http://localhost:8765, open it on a phone or in a narrow window
-    npm test               # engine checks + synthetic swipe benchmark (add -- --quick for a short run)
-    npm run test:browser   # end-to-end taps and swipes in headless Chromium
+- Tap typing with careful autocorrect: one delete takes a correction back.
+- Swipe typing, with a plain, rainbow or sparkly trail.
+- Next-word suggestions, ranked from the words you have typed before.
+- English (QWERTY) and French (AZERTY), one at a time, switched with the language key. French knows its
+  accents (ete → été), its elisions (cest → c'est, swiped in one stroke) and the space before ? ! : ;
+- A Memory panel that shows what it has learned and lets you remove any of it, block a word or add a shortcut.
+- Three colourways, System, Carbon and Laser, each with a light and a dark version that follow the phone.
+- Subtle haptics: a tap on each key, light ticks over the keys a swipe crosses, and a firmer one when the
+  swiped word lands.
+- Nothing is filtered. Swear words are ordinary words.
 
-`test:browser` needs the server running in another terminal and Playwright installed
-(`npm i -D playwright && npx playwright install chromium`).
+<p align="center"><img src="docs/images/colourways.png" width="760" alt="System, Carbon and Laser colourways, light above and dark below"></p>
+
+<p align="center"><img src="docs/images/french.png" width="560" alt="The French AZERTY layout in System light and Laser dark"></p>
+
+<p align="center"><img src="docs/images/panels.png" width="620" alt="The Options panel, the Memory panel, and holding a suggestion to stop it being suggested"></p>
+
+## Privacy
+
+Blunt asks for Full Access only so the keys can tap back with haptics. It has no network code and
+no shared container. What it learns stays in the keyboard's own storage on the phone.
+
+## Install it on your iPhone
+
+You need a Mac with Xcode, and the phone in Developer Mode. A free Apple account is enough.
+
+1. Create `ios/Config/Local.xcconfig` (git ignores it):
+
+       BLUNT_BUNDLE_ID = com.<something-unique>.blunt
+       DEVELOPMENT_TEAM = <your team id>
+       BLUNT_DEVICE = <your phone's UDID>
+
+2. Open `ios/Blunt.xcodeproj`, pick your phone and run the Blunt scheme, or point a `phone` branch at
+   the commit you want and run `ios/reinstall.sh --force`.
+3. On the phone: Settings, General, Keyboard, Keyboards, Add New Keyboard, Blunt. Tap Blunt and switch
+   on Allow Full Access for haptics.
+
+A free account signs the app for seven days. `ios/reinstall.sh --install-agent` checks once a day and,
+when the signing has under three days left or `phone` has moved, rebuilds and reinstalls over Wi-Fi.
+It does nothing when the phone is out of reach, and logs to `~/Library/Logs/blunt-reinstall.log`.
+`--remove-agent` stops it.
+
+## Tests
+
+    cd ios/BluntCore && swift test   # engine, French rules, typing session, saving; parity with the JS engine
+    ios/test.sh                      # builds the app, turns the keyboard on in its own simulator, runs the UI tests
+    ios/test.sh --erase              # the same on a factory-fresh simulator
+    npm test                         # the JS engine's checks and synthetic swipe benchmark
+
+The UI tests drive the real keyboard in the simulator: taps, swipes, corrections, French accents,
+options, haptics, and screenshots of every screen and colourway.
 
 ## Layout
 
-    site/index.html, css/app.css   the page
-    site/js/engine.js              language model, tap correction, swipe decoder (no DOM, runs in node)
-    site/js/memory.js              what it learns about one person; plain JSON
-    site/js/keyboard.js            keys, touches, holds, swipe trail
-    site/js/app.js                 text editing rules, suggestion bar, Memory and Options views
-    site/js/layouts.js             QWERTY / AZERTY / QWERTZ, long-press variants, colourways
-    site/js/host.js                stand-in for the text field when the page runs inside an iOS keyboard extension
-    site/data/en.json              language pack: 62,941 words, 107,939 word pairs
-    site/data/fr.json              French language pack: 72,595 words, 228,723 word pairs (not used by the web page)
-    tools/build-data.mjs           builds the English language pack
-    tools/build-data-fr.mjs        builds the French language pack
-    tools/eval.mjs                 engine tests and benchmark
+    ios/BluntCore/                 Swift package, Foundation only: language packs, engine, memory, typing session
+    ios/BluntCore/Sources/bench    swipe benchmark for the Swift engine
+    ios/Keyboard/                  the keyboard extension: keys, suggestion row, trails, haptics, Options and Memory
+    ios/App/                       the app: setup steps and a page to try the keyboard
+    ios/UITests/                   UI tests and screenshots
+    ios/test.sh                    runs the UI tests in a simulator of their own
+    ios/reinstall.sh               keeps the app signed and installed on a phone
+    site/                          the web prototype, the reference for the engine
+    site/data/en.json, fr.json     language packs: 62,941 English words and 107,939 pairs; 72,595 French words and 228,723 pairs
+    tools/build-data.mjs           builds the English pack
+    tools/build-data-fr.mjs        builds the French pack
+    tools/pack.mjs                 turns a JSON pack into the binary pack the app memory-maps
+    tools/golden.mjs               runs the JS engine to write the Swift parity fixtures
+    tools/eval.mjs                 JS engine tests and benchmark
+
+## The web prototype
+
+    npm run serve          # http://localhost:8765, open it on a phone or in a narrow window
+    npm run test:browser   # end-to-end taps and swipes in headless Chromium
+
+`test:browser` needs the server running in another terminal and Playwright installed
+(`npm i -D playwright && npx playwright install chromium`). The web page is English only.
 
 ## How the engine decides
 
@@ -73,7 +129,9 @@ The French build also reads `site/data/en.json`, so rebuild French after changin
 
 ## Known limits
 
-- The swipe benchmark uses machine-made gestures. It says the decoder works, not how well it
-  works under a real thumb.
-- Memory lives in the browser's local storage. Copy it out as JSON to keep it.
-- There is no iOS keyboard yet. See `HANDOFF.md` for where the port stands and what is undecided.
+- The swipe benchmarks use machine-made gestures. They say the decoder works, not how well it works
+  under a real thumb.
+- A few French elisions still lose to a plain word without context: m'a → ma, l'a → la, t'es → très.
+- The English word pairs come partly from the Cornell Movie-Dialogs Corpus, which is research-use data.
+  Replace it before this is more than a personal keyboard.
+- No emoji key and no key sounds.
